@@ -1,24 +1,15 @@
 {
   "common": {
     "appName": "Fútbol Martes",
-    "save": "Guardar",
     "cancel": "Cancelar",
-    "copy": "Copiar",
     "loading": "Cargando…",
-    "refreshing": "Actualizando…",
-    "backToSignIn": "Volver a iniciar sesión"
-  },
-  "notFound": {
-    "title": "Página no encontrada",
-    "description": "La página que buscás no existe.",
-    "home": "Volver al inicio"
+    "refreshing": "Actualizando…"
   },
   "nav": {
     "home": "Inicio",
     "bill": "Cuenta",
     "admin": "Administración",
-    "profile": "Perfil",
-    "logout": "Cerrar sesión"
+    "profile": "Perfil"
   },
   "installBanner": {
     "title": "Instalá la app",
@@ -81,19 +72,12 @@
       "connectProvider": "Conectar {provider}"
     }
   },
-  "home": {
-    "placeholder": "Aquí aparecerán los detalles del partido."
-  },
   "match": {
     "title": "Partido de esta semana",
     "empty": "No hay ningún partido programado.",
     "venueTbd": "Lugar por confirmar",
     "cost": "Precio por persona: <bidi>{amount}</bidi>",
     "spotsLeft": "{count, plural, =0 {No quedan lugares} one {Queda # lugar} other {Quedan # lugares}}",
-    "whoIsGoing": "Quién va",
-    "capacityOf": "Capacidad de {count}",
-    "full": "Completo",
-    "payNote": "Pagado vía {method}",
     "phase": {
       "before": "Inscripción aún no disponible",
       "open": "Inscripción abierta",
@@ -119,9 +103,9 @@
     "notSure": "Todavía no sé",
     "guests": "Invitados",
     "guestName": "Nombre de la persona invitada",
+    "guestNamePlaceholder": "Nombre completo de la persona invitada",
     "addGuest": "Agregar invitado",
     "removeGuest": "Quitar invitado",
-    "submitting": "Enviando…",
     "countdown": {
       "signup": "La inscripción abre en",
       "guest": "La inscripción de invitados abre en",
@@ -154,7 +138,6 @@
     "position": "Tu puesto: {position}",
     "join": "Anotarme a la lista de espera",
     "leave": "Salir de la lista de espera",
-    "reserved": "Reservado",
     "offered": "Hay un lugar reservado para vos.",
     "claim": "Aceptar lugar",
     "expires": "La oferta vence: <bidi>{expiration}</bidi>"
@@ -169,9 +152,7 @@
     "title": "Mi cuenta",
     "month": "Mes de la cuenta: <bidi>{month}</bidi>",
     "due": "Pendiente este mes: <bidi>{amount}</bidi>",
-    "amountDue": "Monto pendiente: <bidi>{amount}</bidi>",
     "settled": "No hay nada que pagar este mes.",
-    "settledChip": "Pagado",
     "balance": "Saldo pendiente: <bidi>{amount}</bidi>",
     "credit": "Saldo a favor: <bidi>{amount}</bidi>",
     "charges": "Cargos",
@@ -213,9 +194,7 @@
       "denied": "Las notificaciones están bloqueadas para este sitio. Permitilas en la configuración del navegador y probá de nuevo.",
       "subscribed": "Las notificaciones están activadas en este dispositivo.",
       "enable": "Activar notificaciones",
-      "enabling": "Activando…",
       "disable": "Desactivar notificaciones",
-      "disabling": "Desactivando…",
       "iosInstallTitle": "Para recibir notificaciones en el iPhone, instalá primero la app:",
       "iosStep1": "Abrí el menú Compartir en Safari.",
       "iosStep2": "Tocá “Agregar a pantalla de inicio”.",
@@ -235,9 +214,7 @@
     },
     "dashboard": {
       "title": "Administración",
-      "manage": "Gestionar",
       "manageMatch": "Gestionar partido",
-      "upcomingMatch": "Próximo partido",
       "upcomingMatches": "Próximos partidos",
       "noMatch": "No hay ningún partido próximo.",
       "createNextMatch": "Crear siguiente partido",
@@ -249,7 +226,6 @@
     },
     "money": {
       "title": "Pagos",
-      "memberBalances": "Saldos de miembros",
       "month": "Mes de la cuenta",
       "show": "Ver",
       "charges": "Cargos",
@@ -262,10 +238,6 @@
       "expenseSave": "Guardar alquiler",
       "expenseSaving": "Guardando…",
       "expenseSaved": "Alquiler guardado.",
-      "member": "Miembro",
-      "balance": "Saldo",
-      "credit": "Saldo a favor",
-      "actions": "Acciones",
       "markPaid": "Marcar pagado",
       "amount": "Monto (₪)",
       "methodLabel": "Método",
@@ -346,19 +318,12 @@
     },
     "audit": {
       "title": "Registro de actividad",
-      "time": "Hora",
-      "actor": "Autor",
-      "action": "Acción",
-      "entity": "Entidad",
-      "detail": "Detalle",
       "empty": "Sin actividad todavía.",
       "system": "Sistema"
     },
     "match": {
       "title": "Partido",
       "back": "Volver a administración",
-      "schedule": "Programar partido",
-      "moneySection": "Finanzas del partido",
       "confirmed": "{count, plural, one {# jugador confirmado} other {# jugadores confirmados}}",
       "copy": {
         "title": "Compartir por WhatsApp",
@@ -367,7 +332,6 @@
       "edit": {
         "title": "Editar partido",
         "openSignupsNow": "Abrir inscripción ya",
-        "openingSignupsNow": "Abriendo inscripción…",
         "venue": "Lugar",
         "kickoffAt": "Inicio del partido",
         "costShekels": "Precio por persona (₪)",
@@ -394,13 +358,11 @@
         "add": "Agregar miembro",
         "adding": "Agregando…",
         "remove": "Quitar",
-        "removing": "Quitando…",
         "waive": "Anular",
         "restore": "Restaurar",
         "waived": "Anulado",
         "guestOfLabel": "Invitación de",
-        "finished": "La lista ya no se puede cambiar en un partido jugado o cancelado.",
-        "working": "Procesando…"
+        "finished": "La lista ya no se puede cambiar en un partido jugado o cancelado."
       },
       "attendance": {
         "title": "Asistencia",
@@ -432,7 +394,6 @@
         "record": "Registrar pago",
         "recording": "Registrando…",
         "refund": "Reembolsar",
-        "refunding": "Reembolsando…",
         "history": "Historial de pagos",
         "noPayments": "No hay pagos registrados.",
         "refunded": "Reembolsado",

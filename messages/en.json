@@ -1,24 +1,15 @@
 {
   "common": {
     "appName": "Tuesday Football",
-    "save": "Save",
     "cancel": "Cancel",
-    "copy": "Copy",
     "loading": "Loading…",
-    "refreshing": "Refreshing…",
-    "backToSignIn": "Back to sign in"
-  },
-  "notFound": {
-    "title": "Page not found",
-    "description": "The page you are looking for does not exist.",
-    "home": "Back to home"
+    "refreshing": "Refreshing…"
   },
   "nav": {
     "home": "Home",
     "bill": "Bill",
     "admin": "Admin",
-    "profile": "Profile",
-    "logout": "Sign out"
+    "profile": "Profile"
   },
   "installBanner": {
     "title": "Install the app",
@@ -81,19 +72,12 @@
       "connectProvider": "Connect {provider}"
     }
   },
-  "home": {
-    "placeholder": "Match details will appear here."
-  },
   "match": {
     "title": "This week’s match",
     "empty": "No upcoming match has been scheduled.",
     "venueTbd": "Venue to be confirmed",
     "cost": "Cost per player: <bidi>{amount}</bidi>",
     "spotsLeft": "{count, plural, =0 {No spots left} one {# spot left} other {# spots left}}",
-    "whoIsGoing": "Who is going",
-    "capacityOf": "Capacity of {count}",
-    "full": "Full",
-    "payNote": "Paid via {method}",
     "phase": {
       "before": "Sign-ups not open yet",
       "open": "Sign-ups open",
@@ -119,9 +103,9 @@
     "notSure": "Not sure yet",
     "guests": "Guests",
     "guestName": "Guest name",
+    "guestNamePlaceholder": "Guest full name",
     "addGuest": "Add guest",
     "removeGuest": "Remove guest",
-    "submitting": "Submitting…",
     "countdown": {
       "signup": "Sign-ups open in",
       "guest": "Guest sign-ups open in",
@@ -154,7 +138,6 @@
     "position": "Your position: {position}",
     "join": "Join the waiting list",
     "leave": "Leave the waiting list",
-    "reserved": "Reserved",
     "offered": "A spot is reserved for you.",
     "claim": "Claim spot",
     "expires": "Offer expires: <bidi>{expiration}</bidi>"
@@ -169,9 +152,7 @@
     "title": "Your bill",
     "month": "Billing month: <bidi>{month}</bidi>",
     "due": "Due this month: <bidi>{amount}</bidi>",
-    "amountDue": "Amount due: <bidi>{amount}</bidi>",
     "settled": "Nothing due this month.",
-    "settledChip": "Settled",
     "balance": "Outstanding balance: <bidi>{amount}</bidi>",
     "credit": "Credit: <bidi>{amount}</bidi>",
     "charges": "Charges",
@@ -213,9 +194,7 @@
       "denied": "Notifications are blocked for this site. Allow them in your browser settings, then try again.",
       "subscribed": "Notifications are enabled on this device.",
       "enable": "Enable notifications",
-      "enabling": "Enabling…",
       "disable": "Disable notifications",
-      "disabling": "Disabling…",
       "iosInstallTitle": "To receive notifications on iPhone, install this app first:",
       "iosStep1": "Open the Share menu in Safari.",
       "iosStep2": "Tap “Add to Home Screen”.",
@@ -235,9 +214,7 @@
     },
     "dashboard": {
       "title": "Admin",
-      "manage": "Manage",
       "manageMatch": "Manage match",
-      "upcomingMatch": "Next match",
       "upcomingMatches": "Upcoming matches",
       "noMatch": "No upcoming match.",
       "createNextMatch": "Create next match",
@@ -249,7 +226,6 @@
     },
     "money": {
       "title": "Money",
-      "memberBalances": "Member balances",
       "month": "Billing month",
       "show": "Show",
       "charges": "Charges",
@@ -262,10 +238,6 @@
       "expenseSave": "Save rent",
       "expenseSaving": "Saving…",
       "expenseSaved": "Rent saved.",
-      "member": "Member",
-      "balance": "Balance",
-      "credit": "Credit",
-      "actions": "Actions",
       "markPaid": "Mark paid",
       "amount": "Amount (₪)",
       "methodLabel": "Method",
@@ -346,19 +318,12 @@
     },
     "audit": {
       "title": "Audit log",
-      "time": "Time",
-      "actor": "Actor",
-      "action": "Action",
-      "entity": "Entity",
-      "detail": "Detail",
       "empty": "No activity yet.",
       "system": "System"
     },
     "match": {
       "title": "Match",
       "back": "Back to admin",
-      "schedule": "Schedule match",
-      "moneySection": "Match money",
       "confirmed": "{count, plural, one {# confirmed player} other {# confirmed players}}",
       "copy": {
         "title": "Share on WhatsApp",
@@ -367,7 +332,6 @@
       "edit": {
         "title": "Edit match",
         "openSignupsNow": "Open signups now",
-        "openingSignupsNow": "Opening signups…",
         "venue": "Venue",
         "kickoffAt": "Kickoff",
         "costShekels": "Cost per player (₪)",
@@ -394,13 +358,11 @@
         "add": "Add member",
         "adding": "Adding…",
         "remove": "Remove",
-        "removing": "Removing…",
         "waive": "Waive",
         "restore": "Restore",
         "waived": "Waived",
         "guestOfLabel": "Guest of",
-        "finished": "The roster can no longer be changed for a played or cancelled match.",
-        "working": "Working…"
+        "finished": "The roster can no longer be changed for a played or cancelled match."
       },
       "attendance": {
         "title": "Attendance",
@@ -432,7 +394,6 @@
         "record": "Record payment",
         "recording": "Recording…",
         "refund": "Refund",
-        "refunding": "Refunding…",
         "history": "Payment history",
         "noPayments": "No payments recorded.",
         "refunded": "Refunded",

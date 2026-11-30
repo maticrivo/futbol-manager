@@ -1,24 +1,15 @@
 {
   "common": {
     "appName": "כדורגל שלישי",
-    "save": "שמירה",
     "cancel": "ביטול",
-    "copy": "העתקה",
     "loading": "בטעינה…",
-    "refreshing": "מרענן…",
-    "backToSignIn": "חזרה להתחברות"
-  },
-  "notFound": {
-    "title": "הדף לא נמצא",
-    "description": "הדף שחיפשת אינו קיים.",
-    "home": "חזרה לדף הבית"
+    "refreshing": "מרענן…"
   },
   "nav": {
     "home": "בית",
     "bill": "חשבון",
     "admin": "ניהול",
-    "profile": "פרופיל",
-    "logout": "התנתקות"
+    "profile": "פרופיל"
   },
   "installBanner": {
     "title": "התקינו את האפליקציה",
@@ -81,19 +72,12 @@
       "connectProvider": "קישור {provider}"
     }
   },
-  "home": {
-    "placeholder": "פרטי המשחק יופיעו כאן."
-  },
   "match": {
     "title": "המשחק השבוע",
     "empty": "עדיין לא נקבע המשחק הבא.",
     "venueTbd": "המגרש טרם נקבע",
     "cost": "עלות למשתתף: <bidi>{amount}</bidi>",
     "spotsLeft": "{count, plural, =0 {לא נותרו מקומות פנויים} one {נותר מקום אחד} two {נותרו שני מקומות} other {נותרו # מקומות פנויים}}",
-    "whoIsGoing": "מי מגיע",
-    "capacityOf": "קיבולת {count}",
-    "full": "מלא",
-    "payNote": "שולם באמצעות {method}",
     "phase": {
       "before": "ההרשמה טרם נפתחה",
       "open": "ההרשמה פתוחה",
@@ -119,9 +103,9 @@
     "notSure": "עוד לא החלטתי",
     "guests": "אורחים",
     "guestName": "שם האורח",
+    "guestNamePlaceholder": "שם מלא של האורח",
     "addGuest": "הוספת אורח",
     "removeGuest": "הסרת אורח",
-    "submitting": "שולח…",
     "countdown": {
       "signup": "פתיחת ההרשמה בעוד",
       "guest": "פתיחת ההרשמה לאורחים בעוד",
@@ -154,7 +138,6 @@
     "position": "המקום שלי ברשימה: {position}",
     "join": "הצטרפות לרשימת ההמתנה",
     "leave": "יציאה מרשימת ההמתנה",
-    "reserved": "שמור",
     "offered": "מקום נשמר עבורך.",
     "claim": "אישור המקום",
     "expires": "המקום שמור עד: <bidi>{expiration}</bidi>"
@@ -169,9 +152,7 @@
     "title": "החשבון שלי",
     "month": "חודש חיוב: <bidi>{month}</bidi>",
     "due": "לתשלום החודש: <bidi>{amount}</bidi>",
-    "amountDue": "סכום לתשלום: <bidi>{amount}</bidi>",
     "settled": "אין תשלום לחודש הזה.",
-    "settledChip": "שולם",
     "balance": "יתרה לתשלום: <bidi>{amount}</bidi>",
     "credit": "זיכוי: <bidi>{amount}</bidi>",
     "charges": "חיובים",
@@ -213,9 +194,7 @@
       "denied": "ההתראות חסומות לאתר הזה. אפשרו אותן בהגדרות הדפדפן ונסו שוב.",
       "subscribed": "ההתראות מופעלות במכשיר הזה.",
       "enable": "הפעלת התראות",
-      "enabling": "מפעיל…",
       "disable": "ביטול התראות",
-      "disabling": "מבטל…",
       "iosInstallTitle": "כדי לקבל התראות באייפון, התקינו קודם את האפליקציה:",
       "iosStep1": "פתחו את תפריט השיתוף בספארי.",
       "iosStep2": "הקישו על ״הוספה למסך הבית״.",
@@ -235,9 +214,7 @@
     },
     "dashboard": {
       "title": "ניהול",
-      "manage": "ניהול",
       "manageMatch": "ניהול משחק",
-      "upcomingMatch": "המשחק הבא",
       "upcomingMatches": "משחקים קרובים",
       "noMatch": "אין משחק קרוב.",
       "createNextMatch": "יצירת המשחק הבא",
@@ -249,7 +226,6 @@
     },
     "money": {
       "title": "כספים",
-      "memberBalances": "יתרות חברים",
       "month": "חודש חיוב",
       "show": "הצגה",
       "charges": "חיובים",
@@ -262,10 +238,6 @@
       "expenseSave": "שמירת שכירות",
       "expenseSaving": "שומר…",
       "expenseSaved": "השכירות נשמרה.",
-      "member": "חבר",
-      "balance": "יתרה",
-      "credit": "זיכוי",
-      "actions": "פעולות",
       "markPaid": "סימון כשולם",
       "amount": "סכום (₪)",
       "methodLabel": "אמצעי תשלום",
@@ -346,19 +318,12 @@
     },
     "audit": {
       "title": "יומן פעולות",
-      "time": "שעה",
-      "actor": "מבצע",
-      "action": "פעולה",
-      "entity": "ישות",
-      "detail": "פרטים",
       "empty": "אין עדיין פעילות.",
       "system": "מערכת"
     },
     "match": {
       "title": "משחק",
       "back": "חזרה לניהול",
-      "schedule": "קביעת משחק",
-      "moneySection": "כספי משחק",
       "confirmed": "{count, plural, one {משתתף מאושר אחד} two {שני משתתפים מאושרים} other {# משתתפים מאושרים}}",
       "copy": {
         "title": "שיתוף בוואטסאפ",
@@ -367,7 +332,6 @@
       "edit": {
         "title": "עריכת משחק",
         "openSignupsNow": "פתיחת הרשמה כעת",
-        "openingSignupsNow": "פותח הרשמה…",
         "venue": "מגרש",
         "kickoffAt": "שעת תחילת המשחק",
         "costShekels": "עלות למשתתף (₪)",
@@ -394,13 +358,11 @@
         "add": "הוספת חבר",
         "adding": "מוסיף…",
         "remove": "הסרה",
-        "removing": "מסיר…",
         "waive": "ביטול חיוב",
         "restore": "שחזור חיוב",
         "waived": "בוטל",
         "guestOfLabel": "בהזמנת",
-        "finished": "לא ניתן עוד לשנות את הרשימה במשחק שהתקיים או בוטל.",
-        "working": "מבצע…"
+        "finished": "לא ניתן עוד לשנות את הרשימה במשחק שהתקיים או בוטל."
       },
       "attendance": {
         "title": "נוכחות",
@@ -432,7 +394,6 @@
         "record": "רישום תשלום",
         "recording": "רושם…",
         "refund": "החזר",
-        "refunding": "מחזיר…",
         "history": "היסטוריית תשלומים",
         "noPayments": "לא נרשמו תשלומים.",
         "refunded": "הוחזר",
