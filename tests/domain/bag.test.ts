@@ -1,7 +1,7 @@
 import { and, eq } from 'drizzle-orm'
 import { beforeEach, expect, it } from 'vitest'
 import { auditLog, bagDuties, entries, matches, settings, users } from '@/db/schema'
-import { ensureBagDuty, getBagCredits, recordBagTaker } from '@/domain/bag'
+import { ensureBagDuty, getBagCredits, recordBagTaker, drawBagNow } from '@/domain/bag'
 import { addGuest, signup } from '@/domain/entries'
 import { createMatchForDate } from '@/domain/matches'
 import { resetDb, testDb } from '../db'
@@ -259,6 +259,62 @@ it('ignores guests and cancelled matches', async () => {
   await signup(testDb, { memberId: ana, matchId: played.id, now: signupNow })
   await testDb.update(matches).set({ status: 'played' }).where(eq(matches.id, played.id))
   expect((await ensureBagDuty(testDb, { matchId: played.id, now: oneHourBefore(played.kickoffAt) })).duty).toBeNull()
+})
+
+it('draws on demand before the window, once, with an audit entry', async () => {
+  const [admin] = await makeMembers('Boss')
+  await testDb.update(users).set({ role: 'admin' }).where(eq(users.id, admin))
+  const { matchId } = await signedUpMatch('2027-03-30', ['Ana', 'Beto'])
+  const kickoff = await kickoffOf(matchId)
+  const early = new Date(kickoff.getTime() - 4 * 24 * 60 * 60_000)
+
+  const drawn = await drawBagNow(testDb, { actorId: admin, matchId, now: early, random: () => 0 })
+  expect(drawn.ok).toBe(true)
+  expect(drawn.ok && drawn.value.assignedAt.toISOString()).toBe(early.toISOString())
+
+  expect(await drawBagNow(testDb, { actorId: admin, matchId, now: early }))
+    .toEqual({ ok: false, code: 'ALREADY_DRAWN' })
+  expect(await testDb.select().from(bagDuties)).toHaveLength(1)
+
+  const [audit] = await testDb.select().from(auditLog).where(eq(auditLog.action, 'bag.draw'))
+  expect(audit.entityId).toBe(String(drawn.ok && drawn.value.id))
+})
+
+it('refuses non-admins, missing matches, finished matches, kickoff and empty rosters', async () => {
+  const [admin, ana] = await makeMembers('Boss', 'Ana')
+  await testDb.update(users).set({ role: 'admin' }).where(eq(users.id, admin))
+  const { matchId } = await signedUpMatch('2027-03-30', ['Ana'])
+  const kickoff = await kickoffOf(matchId)
+  const early = new Date(kickoff.getTime() - 60 * 60_000)
+
+  expect(await drawBagNow(testDb, { actorId: ana, matchId, now: early })).toEqual({ ok: false, code: 'FORBIDDEN' })
+  expect(await drawBagNow(testDb, { actorId: admin, matchId: 999999, now: early })).toEqual({ ok: false, code: 'NOT_FOUND' })
+  expect(await drawBagNow(testDb, { actorId: admin, matchId, now: kickoff })).toEqual({ ok: false, code: 'TOO_LATE' })
+
+  const empty = await createMatchForDate(testDb, '2027-04-06')
+  expect(await drawBagNow(testDb, { actorId: admin, matchId: empty.id, now: new Date('2027-04-05T10:00:00Z') }))
+    .toEqual({ ok: false, code: 'NO_ELIGIBLE_MEMBERS' })
+
+  const played = await createMatchForDate(testDb, '2027-04-13')
+  await testDb.update(matches).set({ status: 'played' }).where(eq(matches.id, played.id))
+  expect(await drawBagNow(testDb, { actorId: admin, matchId: played.id, now: early }))
+    .toEqual({ ok: false, code: 'MATCH_FINISHED' })
+  expect(await testDb.select().from(bagDuties)).toHaveLength(0)
+})
+
+it('creates one row when two admins draw at the same time', async () => {
+  const [admin] = await makeMembers('Boss')
+  await testDb.update(users).set({ role: 'admin' }).where(eq(users.id, admin))
+  const { matchId } = await signedUpMatch('2027-03-30', ['Ana', 'Beto'])
+  const early = new Date((await kickoffOf(matchId)).getTime() - 4 * 24 * 60 * 60_000)
+
+  const results = await Promise.all([
+    drawBagNow(testDb, { actorId: admin, matchId, now: early, random: () => 0 }),
+    drawBagNow(testDb, { actorId: admin, matchId, now: early, random: () => 0 }),
+  ])
+
+  expect(results.filter(r => r.ok)).toHaveLength(1)
+  expect(await testDb.select().from(bagDuties)).toHaveLength(1)
 })
 
 it('lets an admin record and correct who took the bag', async () => {

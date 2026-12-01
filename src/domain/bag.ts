@@ -1,6 +1,6 @@
 import { and, eq, isNotNull, lt, lte, ne, or, sql } from 'drizzle-orm'
 import type { Db } from '@/db'
-import { bagDuties, entries, matches } from '@/db/schema'
+import { bagDuties, entries, matches, users } from '@/db/schema'
 import { err, ok, type Result } from '@/lib/result'
 import { writeAudit } from './audit'
 import { lockAdminActor } from './charges'
@@ -92,11 +92,21 @@ export async function ensureBagDuty(
   if (!force && now.getTime() < drawAt.getTime()) return { duty: null, created: false }
   if (now.getTime() >= match.kickoffAt.getTime()) return { duty: null, created: false }
 
+  return insertBagDuty(db, match, now, random)
+}
+
+/** Eligibility, credits, picks and the unique-constraint-guarded insert, shared by both draw paths. */
+async function insertBagDuty(
+  db: Db,
+  match: typeof matches.$inferSelect,
+  now: Date,
+  random: () => number,
+): Promise<BagDrawResult> {
   const rows = await db
     .select({ memberId: entries.memberId })
     .from(entries)
     .where(and(
-      eq(entries.matchId, matchId),
+      eq(entries.matchId, match.id),
       eq(entries.status, 'confirmed'),
       eq(entries.kind, 'member'),
       isNotNull(entries.memberId),
@@ -111,13 +121,46 @@ export async function ensureBagDuty(
 
   const [inserted] = await db
     .insert(bagDuties)
-    .values({ matchId, assignedMemberId, backupMemberId, assignedAt: now })
+    .values({ matchId: match.id, assignedMemberId, backupMemberId, assignedAt: now })
     .onConflictDoNothing({ target: bagDuties.matchId })
     .returning()
   if (inserted) return { duty: inserted, created: true }
 
-  const [raced] = await db.select().from(bagDuties).where(eq(bagDuties.matchId, matchId))
+  const [raced] = await db.select().from(bagDuties).where(eq(bagDuties.matchId, match.id))
   return raced ? { duty: raced, created: false } : { duty: null, created: false }
+}
+
+export async function drawBagNow(
+  db: Db,
+  input: { actorId: string; matchId: number; now: Date; random?: () => number },
+): Promise<Result<BagDuty, 'FORBIDDEN' | 'NOT_FOUND' | 'MATCH_FINISHED' | 'TOO_LATE' | 'ALREADY_DRAWN' | 'NO_ELIGIBLE_MEMBERS'>> {
+  const { actorId, matchId, now, random = Math.random } = input
+
+  const [actor] = await db.select({ role: users.role }).from(users).where(eq(users.id, actorId))
+  if (actor?.role !== 'admin') return err('FORBIDDEN')
+
+  const [match] = await db.select().from(matches).where(eq(matches.id, matchId))
+  if (!match) return err('NOT_FOUND')
+  if (match.status === 'cancelled' || match.status === 'played') return err('MATCH_FINISHED')
+  if (now.getTime() >= match.kickoffAt.getTime()) return err('TOO_LATE')
+
+  const [existing] = await db.select().from(bagDuties).where(eq(bagDuties.matchId, matchId))
+  if (existing) return err('ALREADY_DRAWN')
+
+  const drawn = await insertBagDuty(db, match, now, random)
+  if (!drawn.duty) return err('NO_ELIGIBLE_MEMBERS')
+  if (!drawn.created) return err('ALREADY_DRAWN')
+
+  await writeAudit(db, {
+    actorId,
+    action: 'bag.draw',
+    entity: 'bag_duty',
+    entityId: String(drawn.duty.id),
+    detail: { assignedMemberId: drawn.duty.assignedMemberId, backupMemberId: drawn.duty.backupMemberId },
+    createdAt: now,
+  })
+
+  return ok(drawn.duty)
 }
 
 export async function recordBagTaker(
