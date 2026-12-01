@@ -2,7 +2,9 @@ import { and, asc, eq, getTableColumns } from 'drizzle-orm'
 import type { Db, Tx } from '@/db'
 import { entries, guestCandidates, matches, users } from '@/db/schema'
 import { err, ok, type Result } from '@/lib/result'
-import { isLocked, lockMatch, type Entry } from './entries'
+import { writeAudit } from './audit'
+import { isValidReason, lockAdminActor } from './charges'
+import { isLocked, lockMatch, remainingSpots, type Entry } from './entries'
 import type { Match } from './matches'
 
 export type GuestCandidate = typeof guestCandidates.$inferSelect
@@ -80,6 +82,139 @@ export async function withdrawGuestCandidate(
       .set({ status: 'withdrawn', updatedAt: now })
       .where(eq(guestCandidates.id, candidateId))
     return ok(await readCandidate(tx, candidateId))
+  })
+}
+
+export async function approveGuestCandidate(
+  db: Db,
+  { candidateId, actorId, now, reason }: {
+    candidateId: number
+    actorId: string
+    now: Date
+    reason: string
+  },
+): Promise<Result<{ candidate: GuestCandidate; entry: Entry },
+  'FORBIDDEN' | 'NOT_FOUND' | 'CANDIDATE_NOT_PENDING' | 'GUEST_PHASE_CLOSED' | 'MATCH_FINISHED' | 'INVALID_REASON'
+>> {
+  return db.transaction(async tx => {
+    // Lock order: match, then users (actor and proposer, ascending), then the candidate.
+    const [located] = await tx.select({
+      matchId: guestCandidates.matchId,
+      proposerMemberId: guestCandidates.proposerMemberId,
+    }).from(guestCandidates).where(eq(guestCandidates.id, candidateId))
+    if (!located) return err('NOT_FOUND')
+    const match = await lockMatch(tx, located.matchId)
+    if (!match) return err('NOT_FOUND')
+
+    // Reciprocal decisions on different matches must take member locks in the same order.
+    const memberIds = [...new Set([actorId, located.proposerMemberId])].sort()
+    let actorRole: (typeof users.$inferSelect)['role'] | undefined
+    for (const id of memberIds) {
+      const [member] = await tx.select({ role: users.role }).from(users).where(eq(users.id, id)).for('update')
+      if (id === actorId) actorRole = member?.role
+    }
+    if (actorRole !== 'admin') return err('FORBIDDEN')
+
+    const [candidate] = await tx.select().from(guestCandidates)
+      .where(and(eq(guestCandidates.id, candidateId), eq(guestCandidates.matchId, match.id)))
+      .for('update')
+    if (!candidate) return err('NOT_FOUND')
+    if (match.status === 'played' || match.status === 'cancelled') return err('MATCH_FINISHED')
+    if (now < match.guestPhaseAt) return err('GUEST_PHASE_CLOSED')
+    if (candidate.status !== 'pending') return err('CANDIDATE_NOT_PENDING')
+
+    const trimmedReason = reason.trim()
+    // A locked match is an admin override: a reason is required and capacity is ignored.
+    const locked = match.status === 'locked' || now >= match.lockAt
+    let status: Entry['status']
+    if (locked) {
+      if (!isValidReason(trimmedReason)) return err('INVALID_REASON')
+      status = 'confirmed'
+    } else {
+      status = await remainingSpots(tx, match) > 0 ? 'confirmed' : 'queued'
+    }
+
+    // No offerNext: the entry is confirmed because a spot was free, or queued behind the roster.
+    const [inserted] = await tx.insert(entries).values({
+      matchId: match.id,
+      kind: 'guest',
+      guestName: candidate.guestName,
+      memberId: null,
+      hostMemberId: candidate.proposerMemberId,
+      status,
+      createdAt: now,
+      updatedAt: now,
+    }).returning({ id: entries.id })
+
+    const approved = {
+      status: 'approved',
+      entryId: inserted.id,
+      decidedBy: actorId,
+      decidedAt: now,
+      updatedAt: now,
+    } as const
+    await tx.update(guestCandidates).set(approved).where(eq(guestCandidates.id, candidateId))
+    await writeAudit(tx, {
+      actorId,
+      action: 'guest_candidate.approve',
+      entity: 'guest_candidate',
+      entityId: String(candidateId),
+      detail: {
+        guestName: candidate.guestName,
+        proposerMemberId: candidate.proposerMemberId,
+        entryId: inserted.id,
+        entryStatus: status,
+        reason: trimmedReason,
+      },
+      createdAt: now,
+    })
+
+    const [entry] = await tx.select().from(entries).where(eq(entries.id, inserted.id))
+    if (!entry) throw new Error(`Failed to retrieve entry ${inserted.id}`)
+    return ok({ candidate: { ...candidate, ...approved }, entry })
+  })
+}
+
+export async function rejectGuestCandidate(
+  db: Db,
+  { candidateId, actorId, now }: {
+    candidateId: number
+    actorId: string
+    now: Date
+  },
+): Promise<Result<GuestCandidate,
+  'FORBIDDEN' | 'NOT_FOUND' | 'CANDIDATE_NOT_PENDING' | 'MATCH_FINISHED'
+>> {
+  return db.transaction(async tx => {
+    // Lock order: match, actor, then the candidate.
+    const match = await lockMatchForCandidate(tx, candidateId)
+    if (!match) return err('NOT_FOUND')
+    if (!await lockAdminActor(tx, actorId)) return err('FORBIDDEN')
+
+    const [candidate] = await tx.select().from(guestCandidates)
+      .where(and(eq(guestCandidates.id, candidateId), eq(guestCandidates.matchId, match.id)))
+      .for('update')
+    if (!candidate) return err('NOT_FOUND')
+    if (match.status === 'played' || match.status === 'cancelled') return err('MATCH_FINISHED')
+    if (candidate.status !== 'pending') return err('CANDIDATE_NOT_PENDING')
+
+    // Rejection is allowed before the guest phase: a pending candidate holds no spot.
+    const rejected = {
+      status: 'rejected',
+      decidedBy: actorId,
+      decidedAt: now,
+      updatedAt: now,
+    } as const
+    await tx.update(guestCandidates).set(rejected).where(eq(guestCandidates.id, candidateId))
+    await writeAudit(tx, {
+      actorId,
+      action: 'guest_candidate.reject',
+      entity: 'guest_candidate',
+      entityId: String(candidateId),
+      detail: { guestName: candidate.guestName, proposerMemberId: candidate.proposerMemberId },
+      createdAt: now,
+    })
+    return ok({ ...candidate, ...rejected })
   })
 }
 

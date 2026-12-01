@@ -1,7 +1,7 @@
 import { and, asc, count, desc, DrizzleQueryError, eq, gte, inArray } from 'drizzle-orm'
 import { DateTime } from 'luxon'
 import type { Db } from '@/db'
-import { charges, entries, guestPayments, matches, users } from '@/db/schema'
+import { charges, entries, guestCandidates, guestPayments, matches, users } from '@/db/schema'
 import { err, ok, type Result } from '@/lib/result'
 import { TZ, weekSchedule } from '@/lib/time'
 import { isHttpUrl } from '@/lib/venue'
@@ -347,6 +347,8 @@ export async function deleteMatch(
     const matchGuests = tx.select({ id: entries.id }).from(entries).where(eq(entries.matchId, matchId))
     await tx.delete(guestPayments).where(inArray(guestPayments.entryId, matchGuests))
     await tx.delete(charges).where(eq(charges.matchId, matchId))
+    // Candidates reference entries, so they must go before the entries themselves.
+    await tx.delete(guestCandidates).where(eq(guestCandidates.matchId, matchId))
     await tx.delete(entries).where(eq(entries.matchId, matchId))
     await tx.delete(matches).where(eq(matches.id, matchId))
 
