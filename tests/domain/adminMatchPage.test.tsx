@@ -106,3 +106,34 @@ it('passes the previous taker as the current holder to the bag card', async () =
   await renderHtml(await AdminMatchPage({ params: Promise.resolve({ id: String(match.id) }) }))
   expect(bagFormProps?.holder).toEqual({ memberId: holder.id, name: 'Holder', nickname: null })
 })
+
+it('offers a copyable roster message with the bag lines', async () => {
+  const previous = await createMatchForDate(testDb, '2027-03-23')
+  const match = await createMatchForDate(testDb, '2027-03-30')
+  const admin = (await createMember(testDb, { name: 'Boss', role: 'admin' })).member
+  const ana = (await createMember(testDb, { name: 'Ana' })).member
+  const beto = (await createMember(testDb, { name: 'Beto' })).member
+  const caro = (await createMember(testDb, { name: 'Caro' })).member
+  await testDb.insert(entries).values([
+    { matchId: match.id, memberId: ana.id, kind: 'member', status: 'confirmed' },
+    { matchId: match.id, memberId: beto.id, kind: 'member', status: 'confirmed' },
+  ])
+  await testDb.insert(bagDuties).values({
+    matchId: previous.id, assignedMemberId: caro.id, actualMemberId: caro.id, assignedAt: previous.kickoffAt,
+  })
+  await testDb.insert(bagDuties).values({
+    matchId: match.id, assignedMemberId: ana.id, backupMemberId: beto.id, assignedAt: match.lockAt,
+  })
+  vi.mocked(requireAdmin).mockResolvedValue(admin)
+
+  const { default: AdminMatchPage } = await import('@/app/admin/matches/[id]/page')
+  const html = await renderHtml(await AdminMatchPage({ params: Promise.resolve({ id: String(match.id) }) }))
+
+  expect(html).toContain('Roster for')
+  expect(html).toContain('1. Ana')
+  expect(html).toContain('2. Beto')
+  expect(html).toContain('Takes the bag: Ana')
+  expect(html).toContain('Backup: Beto')
+  expect(html).toContain('Currently has the bag: Caro')
+  expect(html).toContain('https://admin.example/')
+})

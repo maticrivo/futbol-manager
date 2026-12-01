@@ -334,7 +334,9 @@
       "confirmed": "{count, plural, one {# confirmed player} other {# confirmed players}}",
       "copy": {
         "title": "Share on WhatsApp",
-        "button": "Copy sign-up message"
+        "button": "Copy sign-up message",
+        "rosterTitle": "Roster message",
+        "rosterButton": "Copy roster message"
       },
       "edit": {
         "title": "Edit match",

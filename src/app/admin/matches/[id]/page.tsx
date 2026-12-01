@@ -25,7 +25,7 @@ import { getMatchView } from '@/domain/matchView'
 import { listMatchResponses } from '@/domain/responses'
 import { bagTakerOptions } from '@/lib/bag-duty'
 import { requireAdmin } from '@/lib/auth'
-import { buildGroupMessage } from '@/lib/copy'
+import { buildGroupMessage, buildRosterMessage } from '@/lib/copy'
 import { requestOrigin } from '@/lib/request-origin'
 import { formatMatchDate, formatMoney, TZ } from '@/lib/time'
 import { Card } from '@/components/ui/Card'
@@ -70,6 +70,22 @@ export default async function AdminMatchPage({ params }: { params: Promise<{ id:
   const signupCopy = buildGroupMessage('signup_open', locale, {
     date: formatMatchDate(current.kickoffAt, locale),
     venue: current.venue,
+    url: `${origin}/`,
+  })
+
+  const bagTaker = bagDuty ? (bagDuty.actual ?? bagDuty.assigned) : null
+  const display = (person: { name: string | null; nickname: string | null }) =>
+    person.nickname?.trim() || person.name || ''
+  const rosterCopy = buildRosterMessage(locale, {
+    date: formatMatchDate(current.kickoffAt, locale),
+    venue: current.venue,
+    players: roster.map(entry => ({
+      name: entry.kind === 'guest' ? (entry.guestName ?? '') : (entry.memberNickname?.trim() || entry.memberName || ''),
+      guest: entry.kind === 'guest',
+    })),
+    taker: bagTaker ? display(bagTaker) : null,
+    backup: bagDuty?.backup ? display(bagDuty.backup) : null,
+    holder: view.bagHolder ? display(view.bagHolder) : null,
     url: `${origin}/`,
   })
 
@@ -162,6 +178,14 @@ export default async function AdminMatchPage({ params }: { params: Promise<{ id:
         <pre dir="auto" className="whitespace-pre-wrap break-words rounded-[var(--radius-md)] bg-surface-muted border border-line p-4 text-sm text-ink font-mono">{signupCopy}</pre>
         <CopyMessage text={signupCopy} label={t('match.copy.button')} />
       </Card>
+
+      {current.status !== 'cancelled' && (
+        <Card variant="default" padding="lg" className="space-y-4">
+          <h2 className="text-xl font-semibold text-ink">{t('match.copy.rosterTitle')}</h2>
+          <pre dir="auto" className="whitespace-pre-wrap break-words rounded-[var(--radius-md)] bg-surface-muted border border-line p-4 text-sm text-ink font-mono">{rosterCopy}</pre>
+          <CopyMessage text={rosterCopy} label={t('match.copy.rosterButton')} />
+        </Card>
+      )}
 
       <EditMatchForm
         matchId={current.id}
