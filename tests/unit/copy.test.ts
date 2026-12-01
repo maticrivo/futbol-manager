@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { buildGroupMessage, buildRosterMessage } from '@/lib/copy'
+import { buildGroupMessage, buildRosterMessage, copyVariants } from '@/lib/copy'
 
 const locales = ['en', 'he', 'es'] as const
 const events = ['signup_open', 'lock_reminder', 'bill_ready'] as const
@@ -104,4 +104,12 @@ it('still ends with the URL when the roster is empty', () => {
 it('localizes the roster copy', () => {
   expect(buildRosterMessage('he', roster)).toContain('לוקח את התיק: Ana')
   expect(buildRosterMessage('es', roster)).toContain('Se lleva el bolso: Ana')
+})
+
+it('builds one message per copy locale', () => {
+  expect(copyVariants(locale => `msg:${locale}`)).toEqual({
+    en: 'msg:en',
+    he: 'msg:he',
+    es: 'msg:es',
+  })
 })

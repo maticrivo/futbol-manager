@@ -3,6 +3,7 @@ import { prerender } from 'react-dom/static'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { bagDuties, entries, guestCandidates, matches } from '@/db/schema'
 import { eq } from 'drizzle-orm'
+import { getLocale } from 'next-intl/server'
 import { createMatchForDate } from '@/domain/matches'
 import { createMember } from '@/domain/members'
 import { formatMatchDate } from '@/lib/time'
@@ -53,6 +54,14 @@ vi.doMock('@/components/AdminGuestCandidates', () => ({
   },
 }))
 
+let copyProps: { variants: Record<string, string>; defaultLocale: string }[] = []
+vi.doMock('@/components/LocalizedCopyMessage', () => ({
+  default: (props: { variants: Record<string, string>; defaultLocale: string }) => {
+    copyProps.push(props)
+    return <pre>{props.variants[props.defaultLocale]}</pre>
+  },
+}))
+
 // The page has async server components, which the synchronous renderer cannot wait for.
 async function renderHtml(node: ReactNode) {
   const { prelude } = await prerender(node)
@@ -66,6 +75,7 @@ beforeEach(async () => {
   vi.clearAllMocks()
   bagFormProps = null
   candidateProps = null
+  copyProps = []
   editFormProps = null
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(open)
@@ -197,4 +207,40 @@ it('does not pass a stale holder once the match has started', async () => {
   const html = await renderHtml(await AdminMatchPage({ params: Promise.resolve({ id: String(match.id) }) }))
   expect(bagFormProps?.holder).toBeNull()
   expect(html).not.toContain('Currently has the bag')
+})
+
+it('passes sign-up and roster copy in all three languages', async () => {
+  const match = await createMatchForDate(testDb, '2027-03-30')
+  const admin = (await createMember(testDb, { name: 'Boss', role: 'admin' })).member
+  await createMember(testDb, { name: 'Ana' })
+  vi.mocked(requireAdmin).mockResolvedValue(admin)
+
+  const { default: AdminMatchPage } = await import('@/app/admin/matches/[id]/page')
+  await renderHtml(await AdminMatchPage({ params: Promise.resolve({ id: String(match.id) }) }))
+
+  expect(copyProps).toHaveLength(2)
+  expect(copyProps.map(copy => Object.keys(copy.variants).sort()))
+    .toEqual([['en', 'es', 'he'], ['en', 'es', 'he']])
+  expect(copyProps.map(copy => copy.defaultLocale)).toEqual(['en', 'en'])
+  expect(copyProps[0].variants.en).toContain('Sign-up is open!')
+  expect(copyProps[0].variants.he).toContain('ההרשמה')
+  expect(copyProps[0].variants.es).toContain('Inscripciones')
+  expect(copyProps[1].variants.en).toContain('Roster for')
+  expect(copyProps[1].variants.he).toContain('הסגל')
+  expect(copyProps[1].variants.es).toContain('Lista para')
+  expect(copyProps[0].variants.he).toContain(formatMatchDate(match.kickoffAt, 'he'))
+  expect(copyProps[1].variants.es).toContain(formatMatchDate(match.kickoffAt, 'es'))
+  expect(formatMatchDate(match.kickoffAt, 'en')).not.toBe(formatMatchDate(match.kickoffAt, 'he'))
+})
+
+it('uses the signed-in user locale as the copy default', async () => {
+  const match = await createMatchForDate(testDb, '2027-03-30')
+  const admin = (await createMember(testDb, { name: 'Boss', role: 'admin' })).member
+  vi.mocked(requireAdmin).mockResolvedValue(admin)
+  vi.mocked(getLocale).mockResolvedValueOnce('es')
+
+  const { default: AdminMatchPage } = await import('@/app/admin/matches/[id]/page')
+  await renderHtml(await AdminMatchPage({ params: Promise.resolve({ id: String(match.id) }) }))
+
+  expect(copyProps.map(copy => copy.defaultLocale)).toEqual(['es', 'es'])
 })

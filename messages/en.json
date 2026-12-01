@@ -220,7 +220,8 @@
     }
   },
   "copy": {
-    "copied": "Copied!"
+    "copied": "Copied!",
+    "language": "Message language"
   },
   "admin": {
     "nav": {
