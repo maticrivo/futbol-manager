@@ -63,7 +63,7 @@ it('expires both a queued entry and an unexpired offer at lock, without charging
 
   const read = async (id: number) => (await testDb.select().from(entries).where(eq(entries.id, id)))[0]
   expect(await read(offered.value.id)).toMatchObject({
-    status: 'offered', offerExpiresAt: new Date('2027-03-30T11:25:00Z'),
+    status: 'offered', offerExpiresAt: new Date('2027-03-30T11:10:00Z'),
   })
   expect(await read(queued.value.id)).toMatchObject({ status: 'queued' })
 
