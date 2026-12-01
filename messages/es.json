@@ -177,12 +177,13 @@
     "saved": "Cambios guardados.",
     "categories": {
       "signup_open": "Apertura de inscripción",
-      "guest_phase": "Apertura de inscripción de invitados",
+      "guest_phase": "Ya se pueden aprobar invitados",
       "lock_reminder": "Recordatorio de cierre de lista",
       "queue_offer": "Oferta de la lista de espera",
       "bill_ready": "Cuenta mensual lista",
       "payment_reminder": "Recordatorio de pago",
-      "bag_duty": "El bolso"
+      "bag_duty": "El bolso",
+      "guest_candidate": "Decisiones sobre invitados"
     },
     "push": {
       "title": "Notificaciones push",

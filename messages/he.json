@@ -177,12 +177,13 @@
     "saved": "ההגדרות נשמרו.",
     "categories": {
       "signup_open": "פתיחת ההרשמה",
-      "guest_phase": "פתיחת הרשמה לאורחים",
+      "guest_phase": "אפשר לאשר אורחים",
       "lock_reminder": "תזכורת לסגירת הרשימה",
       "queue_offer": "הצעת מקום מרשימת ההמתנה",
       "bill_ready": "חשבון חודשי מוכן",
       "payment_reminder": "תזכורת לתשלום",
-      "bag_duty": "התיק"
+      "bag_duty": "התיק",
+      "guest_candidate": "החלטות על אורחים"
     },
     "push": {
       "title": "התראות דחיפה",

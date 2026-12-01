@@ -177,12 +177,13 @@
     "saved": "Settings saved.",
     "categories": {
       "signup_open": "Sign-ups open",
-      "guest_phase": "Guest sign-ups open",
+      "guest_phase": "Guest approvals open",
       "lock_reminder": "Roster lock reminder",
       "queue_offer": "Waiting-list offer",
       "bill_ready": "Monthly bill ready",
       "payment_reminder": "Payment reminder",
-      "bag_duty": "Bag duty"
+      "bag_duty": "Bag duty",
+      "guest_candidate": "Guest candidate decisions"
     },
     "push": {
       "title": "Push notifications",

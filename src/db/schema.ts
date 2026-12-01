@@ -219,6 +219,7 @@ export const notificationCategoryEnum = pgEnum('notification_category', [
   'bill_ready',
   'payment_reminder',
   'bag_duty',
+  'guest_candidate',
 ])
 
 export const notificationPrefs = pgTable('notification_prefs', {
