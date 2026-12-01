@@ -40,8 +40,17 @@ export async function getBagCredits(
   return credits
 }
 
-/** Picks from the least-recently-credited tier; never-credited members come first. */
-function pickMember(
+/** The moment the draw becomes eligible: the override or the global rule, never before the roster locks. */
+export function resolveBagDrawAt(
+  match: { bagDrawAt: Date | null; kickoffAt: Date; lockAt: Date },
+  settings: { bagDrawMinutesBeforeKickoff: number },
+): Date {
+  const candidate = match.bagDrawAt
+    ?? new Date(match.kickoffAt.getTime() - settings.bagDrawMinutesBeforeKickoff * 60_000)
+  return new Date(Math.max(candidate.getTime(), match.lockAt.getTime()))
+}
+
+/** Picks from the least-recently-credited tier; never-credited members come first. */function pickMember(
   candidates: readonly string[],
   credits: Map<string, Date | null>,
   random: () => number,
