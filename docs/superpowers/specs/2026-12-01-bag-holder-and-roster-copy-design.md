@@ -43,10 +43,11 @@ it" select is the confirmation.
    move that week. A match before the first ever draw has no holder. The current match's own
    draw never counts, so the line answers "who must bring it to this match".
 
-3. **Domain helper** `getBagHolder(db, { matchId })` in `src/domain/bag.ts`, returning a
-   `BagPerson | null` (id + name + nickname, same shape as `matchView`). One query: join
-   `bag_duties` to `matches`, filter `kickoff_at < this match's kickoff`, non-cancelled, order
-   by kickoff desc, and pick the first row whose taker is non-null under the rule above.
+3. **Domain helper** `getBagHolder(db, { before })` in `src/domain/bag.ts`, where `before` is
+   the viewing match's kickoff, returning a `BagHolder | null` (`{ memberId, name, nickname }`).
+   One query: join `bag_duties` to `matches`, filter `kickoff_at < before`, non-cancelled, keep
+   rows with an actual taker or no "no one" record, order by kickoff desc, limit 1. The current
+   match and anything later fall outside `kickoff_at < before` by construction.
 
 4. **UI placement.** `getMatchView` gains `bagHolder` so the member page can render it, and
    the admin match page calls the helper directly for its Bag card. The admin roster and
@@ -57,12 +58,11 @@ it" select is the confirmation.
    taker, backpack (muted, label `bag.backupIcon`) for the backup. Labels are localized and
    exposed via `title` + `aria-label`. Entry matching is by `entry.memberId`.
 
-6. **Copy builder.** `buildRosterMessage(locale, input)` in `src/lib/copy.ts` (or a sibling,
-   keeping `buildGroupMessage` intact): heading line with emoji, date, kickoff time and venue;
-   numbered roster names; optional taker/backup/holder lines; URL. Guests are numbered and
-   suffixed `(guest)` / localized equivalent. Names use nickname-if-set (`displayName`) like
-   the push copy. Copy strings live in `messages/{he,en,es}.json` under `admin.match.rosterCopy`
-   (the builder reads them via params, so the page passes the assembled strings).
+6. **Copy builder.** `buildRosterMessage(locale, input)` in `src/lib/copy.ts`, next to
+   `buildGroupMessage` and with the same hardcoded he/en/es copy style (headings and labels for
+   guest, taker, backup and holder). Input: date, venue, numbered players (`{ name, guest? }`),
+   optional taker/backup/holder names and URL. The UI labels for the copy card itself live in
+   `messages/{he,en,es}.json` under `admin.match.copy`.
 
 7. **Admin card** on `/admin/matches/[id]`, beside the existing signup copy card, shows the
    roster text in a `<pre>` plus the existing `CopyMessage` button. It renders whenever the
@@ -82,6 +82,7 @@ it" select is the confirmation.
 - `src/domain/bag.ts`: `getBagHolder`.
 - `src/domain/matchView.ts`: `bagHolder` on `MatchView`.
 - `src/lib/copy.ts`: roster builder.
+- `src/lib/bag-duty.ts`: `bagRoleOf` member-id → role helper for the icons.
 - `src/components/ui/icons.tsx`: `backpack`.
 - `src/components/RosterList.tsx`, `src/components/AdminRoster.tsx`: icons.
 - `src/components/BagDutyPanel.tsx`: holder line for members.
