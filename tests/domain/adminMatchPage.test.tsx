@@ -3,6 +3,7 @@ import { prerender } from 'react-dom/static'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { bagDuties, entries, guestCandidates, matches } from '@/db/schema'
 import { eq } from 'drizzle-orm'
+import { getLocale } from 'next-intl/server'
 import { createMatchForDate } from '@/domain/matches'
 import { createMember } from '@/domain/members'
 import { formatMatchDate } from '@/lib/time'
@@ -227,4 +228,19 @@ it('passes sign-up and roster copy in all three languages', async () => {
   expect(copyProps[1].variants.en).toContain('Roster for')
   expect(copyProps[1].variants.he).toContain('הסגל')
   expect(copyProps[1].variants.es).toContain('Lista para')
+  expect(copyProps[0].variants.he).toContain(formatMatchDate(match.kickoffAt, 'he'))
+  expect(copyProps[1].variants.es).toContain(formatMatchDate(match.kickoffAt, 'es'))
+  expect(formatMatchDate(match.kickoffAt, 'en')).not.toBe(formatMatchDate(match.kickoffAt, 'he'))
+})
+
+it('uses the signed-in user locale as the copy default', async () => {
+  const match = await createMatchForDate(testDb, '2027-03-30')
+  const admin = (await createMember(testDb, { name: 'Boss', role: 'admin' })).member
+  vi.mocked(requireAdmin).mockResolvedValue(admin)
+  vi.mocked(getLocale).mockResolvedValueOnce('es')
+
+  const { default: AdminMatchPage } = await import('@/app/admin/matches/[id]/page')
+  await renderHtml(await AdminMatchPage({ params: Promise.resolve({ id: String(match.id) }) }))
+
+  expect(copyProps.map(copy => copy.defaultLocale)).toEqual(['es', 'es'])
 })

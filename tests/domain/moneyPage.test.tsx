@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { prerender } from 'react-dom/static'
 import { beforeEach, expect, it, vi } from 'vitest'
+import { getLocale } from 'next-intl/server'
 import { createMember } from '@/domain/members'
 import { requireAdmin } from '@/lib/auth'
 import { resetDb, testDb } from '../db'
@@ -52,4 +53,15 @@ it('passes the bill copy in all three languages with the user locale as default'
   expect(copyProps[0].variants.en).toContain('The monthly bill for 2027-03')
   expect(copyProps[0].variants.he).toContain('החשבון החודשי')
   expect(copyProps[0].variants.es).toContain('La cuenta mensual')
+})
+
+it('uses the signed-in user locale as the copy default', async () => {
+  const admin = (await createMember(testDb, { name: 'Boss', role: 'admin' })).member
+  vi.mocked(requireAdmin).mockResolvedValue(admin)
+  vi.mocked(getLocale).mockResolvedValueOnce('he')
+
+  const { default: MoneyPage } = await import('@/app/admin/money/page')
+  await renderHtml(await MoneyPage({ searchParams: Promise.resolve({ month: '2027-03' }) }))
+
+  expect(copyProps[0].defaultLocale).toBe('he')
 })
