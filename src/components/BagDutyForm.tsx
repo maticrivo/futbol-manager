@@ -2,7 +2,7 @@
 
 import { useActionState } from 'react'
 import { useTranslations } from 'next-intl'
-import { recordBagDutyAction } from '@/app/actions/admin'
+import { drawBagDutyAction, recordBagDutyAction } from '@/app/actions/admin'
 import type { BagPerson } from '@/domain/matchView'
 import type { TakerOption } from '@/lib/bag-duty'
 import SubmitButton from './SubmitButton'
@@ -22,16 +22,19 @@ function PersonLine({ label, person, muted = false }: { label: string; person: B
   )
 }
 
-export default function BagDutyForm({ matchId, assigned, backup, actual, members, disabled }: {
+export default function BagDutyForm({ matchId, assigned, backup, actual, members, disabled, canDraw, drawAt }: {
   matchId: number
   assigned: BagPerson | null
   backup: BagPerson | null
   actual: BagPerson | null
   members: TakerOption[]
   disabled: boolean
+  canDraw: boolean
+  drawAt: string
 }) {
   const t = useTranslations()
   const [state, formAction] = useActionState(recordBagDutyAction, null)
+  const [drawState, drawFormAction] = useActionState(drawBagDutyAction, null)
 
   return (
     <Card variant="default" padding="lg" className="space-y-4">
@@ -53,6 +56,24 @@ export default function BagDutyForm({ matchId, assigned, backup, actual, members
           {t('admin.match.bag.recordedLabel')}{' '}
           <MemberName name={actual.name} nickname={actual.nickname} />
         </p>
+      )}
+
+      <p className="text-sm text-muted">{t('admin.match.bag.scheduled', { time: drawAt })}</p>
+
+      {canDraw && (
+        <div className="space-y-2">
+          <form action={drawFormAction}>
+            <input type="hidden" name="matchId" value={matchId} />
+            <SubmitButton label={t('admin.match.bag.drawNow')} pendingLabel={t('admin.match.bag.drawing')} primary />
+          </form>
+          {drawState?.ok === false && (
+            <div aria-live="polite">
+              <InlineMessage variant="danger">
+                {t.has('errors.' + drawState.code) ? t('errors.' + drawState.code) : t('errors.UNKNOWN')}
+              </InlineMessage>
+            </div>
+          )}
+        </div>
       )}
 
       {disabled ? (

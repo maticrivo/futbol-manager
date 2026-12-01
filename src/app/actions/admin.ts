@@ -6,14 +6,14 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { getDb } from '@/db'
 import { charges, entries, guestPayments, users } from '@/db/schema'
-import { recordBagTaker } from '@/domain/bag'
+import { drawBagNow, recordBagTaker } from '@/domain/bag'
 import { cancelMatch, recordGuestPayment, recordPayment, refundGuestPayment, setMonthlyExpense } from '@/domain/billing'
 import { restoreCharge, waiveCharge } from '@/domain/charges'
 import { adminAddEntry, adminRemoveEntry, advanceMatch, setAttendance } from '@/domain/lock'
 import { createMember, isValidEmail, linkPendingMemberToMember, setMemberRole, setMemberStatus, updateMemberProfile, type MemberProfilePatch } from '@/domain/members'
-import { notifyLiveOffers, sendPaymentReminder } from '@/domain/notifications'
+import { notifyBagDuty, notifyLiveOffers, sendPaymentReminder } from '@/domain/notifications'
 import {
-  createMatchForDate, createNextMatch, deleteMatch, getLastUpcomingMatch, openSignupsNow, updateMatch, updateSettings, type Settings, type UpdateMatchPatch,
+  createMatchForDate, createNextMatch, deleteMatch, getLastUpcomingMatch, getMatch, openSignupsNow, updateMatch, updateSettings, type Settings, type UpdateMatchPatch,
 } from '@/domain/matches'
 import { parseUserId, toActionResult, type ActionResult } from '@/lib/actions'
 import { requireAdmin } from '@/lib/auth'
@@ -541,6 +541,30 @@ export async function recordBagDutyAction(_prev: ActionResult | null, formData: 
 
   revalidateMatch(matchId)
   return toActionResult(result)
+}
+
+export async function drawBagDutyAction(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
+  const admin = await requireAdmin()
+  const db = getDb()
+
+  const matchId = positiveId(formData.get('matchId'))
+  if (matchId === null) return { ok: false, code: 'NOT_FOUND' }
+
+  const now = new Date()
+  const result = await drawBagNow(db, { actorId: admin.id, matchId, now })
+  if (!result.ok) return toActionResult(result)
+
+  const match = await getMatch(db, matchId)
+  if (match) {
+    try {
+      await notifyBagDuty(db, { match, duty: result.value, transport: defaultTransport, now })
+    } catch (error) {
+      console.error('bag duty push failed', error)
+    }
+  }
+
+  revalidateMatch(matchId)
+  return { ok: true }
 }
 
 export async function recordGuestPaymentAction(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {

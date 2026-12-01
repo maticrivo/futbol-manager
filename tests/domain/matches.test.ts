@@ -24,6 +24,7 @@ it('returns the documented defaults', async () => {
     venueUrl: 'https://maps.app.goo.gl/WPPALMNQFfW3MX7L6',
     kickoffTime: '20:00',
     queueWindowMinutes: 15,
+    bagDrawMinutesBeforeKickoff: 60,
     payboxUrl: '',
   })
 })
@@ -86,6 +87,7 @@ describe('settings management', () => {
       venueUrl: 'https://maps.app.goo.gl/WPPALMNQFfW3MX7L6',
       kickoffTime: '21:00',
       queueWindowMinutes: 15,
+      bagDrawMinutesBeforeKickoff: 60,
       payboxUrl: '',
     })
 

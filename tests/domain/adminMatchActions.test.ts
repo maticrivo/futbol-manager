@@ -5,6 +5,7 @@ import {
   adminAddEntryAction,
   adminRemoveEntryAction,
   cancelMatchAction,
+  drawBagDutyAction,
   openSignupsNowAction,
   recordGuestPaymentAction,
   refundGuestPaymentAction,
@@ -14,13 +15,13 @@ import {
   updateMatchAction,
   waiveChargeAction,
 } from '@/app/actions/admin'
-import { charges, entries, guestPayments, matches, notificationLog } from '@/db/schema'
+import { bagDuties, charges, entries, guestPayments, matches, notificationLog } from '@/db/schema'
 import { ensureBagDuty } from '@/domain/bag'
 import { addGuest, signup } from '@/domain/entries'
 import { lockMatch } from '@/domain/lock'
 import { createMember } from '@/domain/members'
 import { createMatchForDate, getMatch } from '@/domain/matches'
-import { savePushSubscription } from '@/domain/notifications'
+import { savePushSubscription, notifyBagDuty } from '@/domain/notifications'
 import { joinQueue } from '@/domain/queue'
 import { requireAdmin } from '@/lib/auth'
 import { defaultTransport } from '@/lib/push'
@@ -282,6 +283,35 @@ it('rejects an entry from another match before any mutation', async () => {
   expect(await adminRemoveEntryAction(null, form)).toEqual({ ok: false, code: 'NOT_FOUND' })
   expect(revalidatePath).not.toHaveBeenCalled()
   expect((await testDb.select().from(entries).where(eq(entries.id, signed.value.id)))[0].status).toBe('confirmed')
+})
+
+it('draws on demand, pushes once and stays quiet on the scheduled path', async () => {
+  const admin = (await createMember(testDb, { name: 'Boss', role: 'admin' })).member
+  const match = await createMatchForDate(testDb, '2027-03-30')
+  for (const name of ['Ana', 'Beto']) {
+    const { member } = await createMember(testDb, { name })
+    await savePushSubscription(testDb, { memberId: member.id, endpoint: `https://push/${member.id}`, p256dh: 'k', auth: 'a' })
+    const signed = await signup(testDb, { memberId: member.id, matchId: match.id, now: match.signupOpensAt })
+    if (!signed.ok) throw new Error(signed.code)
+  }
+  vi.mocked(requireAdmin).mockResolvedValue(admin)
+
+  const form = new FormData()
+  form.set('matchId', String(match.id))
+  expect(await drawBagDutyAction(null, form)).toEqual({ ok: true })
+
+  const [duty] = await testDb.select().from(bagDuties)
+  expect(duty.matchId).toBe(match.id)
+  expect(defaultTransport).toHaveBeenCalledTimes(2)
+  expect(revalidatePath).toHaveBeenCalledWith(`/admin/matches/${match.id}`)
+
+  // The scheduled path claims the same event key, so nothing is pushed twice.
+  expect(await notifyBagDuty(testDb, { match, duty, transport: defaultTransport, now: new Date() })).toBe(0)
+  expect(defaultTransport).toHaveBeenCalledTimes(2)
+
+  const again = new FormData()
+  again.set('matchId', String(match.id))
+  expect(await drawBagDutyAction(null, again)).toEqual({ ok: false, code: 'ALREADY_DRAWN' })
 })
 
 it('revalidates the dashboard, admin and match pages on success', async () => {

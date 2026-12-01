@@ -390,7 +390,10 @@
         "waiting": "Disponible desde el inicio del partido.",
         "offRoster": "ya no está en la lista",
         "recordedLabel": "Registrado:",
-        "noDraw": "No se sorteó este partido."
+        "noDraw": "No se sorteó este partido.",
+        "scheduled": "Sorteo automático: {time}.",
+        "drawNow": "Sortear ahora",
+        "drawing": "Sorteando…"
       },
       "guests": {
         "title": "Pagos de invitados",
@@ -433,6 +436,9 @@
     "INVALID_SETTING": "Ese valor no es válido.",
     "MATCH_CANCELLED": "El partido se canceló.",
     "TOO_EARLY": "Se puede registrar desde el inicio del partido.",
+    "TOO_LATE": "El sorteo debe hacerse antes del inicio.",
+    "ALREADY_DRAWN": "Ya se sorteó este partido.",
+    "NO_ELIGIBLE_MEMBERS": "Todavía no hay jugadores confirmados para sortear.",
     "NOT_IN_ROSTER": "Ese miembro no está anotado a este partido.",
     "NOT_FOUND": "No se encontró el partido o la inscripción.",
     "NOT_OWNER": "No podés cambiar la inscripción de otra persona.",

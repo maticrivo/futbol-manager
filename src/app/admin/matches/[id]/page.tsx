@@ -128,6 +128,8 @@ export default async function AdminMatchPage({ params }: { params: Promise<{ id:
     }))
 
   const canRecordBag = bagDuty !== null || (now >= current.kickoffAt && current.status !== 'cancelled')
+  const drawAt = resolveBagDrawAt(current, settings)
+  const canDraw = bagDuty === null && !finished && now < current.kickoffAt
 
   return (
     <div className="space-y-6">
@@ -182,7 +184,7 @@ export default async function AdminMatchPage({ params }: { params: Promise<{ id:
 
       <AttendanceList matchId={current.id} attendees={attendees} disabled={current.status === 'cancelled'} />
 
-      {canRecordBag && (
+      {(canRecordBag || canDraw) && (
         <BagDutyForm
           matchId={current.id}
           assigned={bagDuty?.assigned ?? null}
@@ -193,6 +195,8 @@ export default async function AdminMatchPage({ params }: { params: Promise<{ id:
             bagDuty?.actual ?? null,
           )}
           disabled={current.status === 'cancelled' || now < current.kickoffAt}
+          canDraw={canDraw}
+          drawAt={formatMatchDate(drawAt, locale)}
         />
       )}
 

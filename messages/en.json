@@ -390,7 +390,10 @@
         "waiting": "Available from kickoff.",
         "offRoster": "no longer on roster",
         "recordedLabel": "Recorded:",
-        "noDraw": "No draw ran for this match."
+        "noDraw": "No draw ran for this match.",
+        "scheduled": "Draws automatically: {time}.",
+        "drawNow": "Draw now",
+        "drawing": "Drawing…"
       },
       "guests": {
         "title": "Guest payments",
@@ -433,6 +436,9 @@
     "INVALID_SETTING": "That value isn’t valid.",
     "MATCH_CANCELLED": "This match was cancelled.",
     "TOO_EARLY": "Recording opens at kickoff.",
+    "TOO_LATE": "The draw must happen before kickoff.",
+    "ALREADY_DRAWN": "A draw already ran for this match.",
+    "NO_ELIGIBLE_MEMBERS": "Nobody confirmed is eligible to take the bag yet.",
     "NOT_IN_ROSTER": "That member isn’t confirmed for this match.",
     "NOT_FOUND": "The match or entry could not be found.",
     "NOT_OWNER": "You can’t change someone else’s entry.",

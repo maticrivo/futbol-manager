@@ -22,7 +22,7 @@ vi.mock('@/db', async importOriginal => ({
 }))
 // The admin forms are covered elsewhere; this test is about the response lists.
 for (const form of [
-  'AdminRoster', 'AttendanceList', 'CancelMatchForm', 'CopyMessage', 'DeleteMatchForm', 'EditMatchForm', 'GuestPayments',
+  'AdminRoster', 'AttendanceList', 'BagDutyForm', 'CancelMatchForm', 'CopyMessage', 'DeleteMatchForm', 'EditMatchForm', 'GuestPayments',
 ]) {
   vi.doMock(`@/components/${form}`, () => ({ default: () => null }))
 }

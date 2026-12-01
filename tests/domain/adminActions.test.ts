@@ -70,6 +70,7 @@ function settingsForm(overrides: Record<string, string> = {}) {
   data.set('venue', '')
   data.set('kickoffTime', '20:30')
   data.set('queueWindowMinutes', '30')
+  data.set('bagDrawMinutesBeforeKickoff', '60')
   data.set('payboxUrl', '')
   for (const [key, value] of Object.entries(overrides)) data.set(key, value)
   return data
