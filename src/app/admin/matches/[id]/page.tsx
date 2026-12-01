@@ -9,8 +9,8 @@ import AdminRoster from '@/components/AdminRoster'
 import AttendanceList from '@/components/AttendanceList'
 import BagDutyForm from '@/components/BagDutyForm'
 import CancelMatchForm from '@/components/CancelMatchForm'
-import CopyMessage from '@/components/CopyMessage'
 import DeleteMatchForm from '@/components/DeleteMatchForm'
+import LocalizedCopyMessage from '@/components/LocalizedCopyMessage'
 import EditMatchForm from '@/components/EditMatchForm'
 import GuestPayments from '@/components/GuestPayments'
 import ResponsesPanel from '@/components/ResponsesPanel'
@@ -27,7 +27,7 @@ import { getMatchView } from '@/domain/matchView'
 import { listMatchResponses } from '@/domain/responses'
 import { bagTakerOptions } from '@/lib/bag-duty'
 import { requireAdmin } from '@/lib/auth'
-import { buildGroupMessage, buildRosterMessage } from '@/lib/copy'
+import { buildGroupMessage, buildRosterMessage, copyVariants } from '@/lib/copy'
 import { requestOrigin } from '@/lib/request-origin'
 import { formatMatchDate, formatMoney, TZ } from '@/lib/time'
 import { Card } from '@/components/ui/Card'
@@ -72,11 +72,11 @@ export default async function AdminMatchPage({ params }: { params: Promise<{ id:
   const canOpenSignups = !locked && !finished && (phase === 'before' || now < current.signupOpensAt)
 
   const origin = requestOrigin(await headers(), process.env.APP_URL ?? 'http://localhost:3000')
-  const signupCopy = buildGroupMessage('signup_open', locale, {
-    date: formatMatchDate(current.kickoffAt, locale),
+  const signupCopies = copyVariants(copyLocale => buildGroupMessage('signup_open', copyLocale, {
+    date: formatMatchDate(current.kickoffAt, copyLocale),
     venue: current.venue,
     url: `${origin}/`,
-  })
+  }))
 
   const bagTaker = bagDuty ? (bagDuty.actual ?? bagDuty.assigned) : null
   // Before kickoff the holder must bring it to this match; afterwards the match's
@@ -84,8 +84,8 @@ export default async function AdminMatchPage({ params }: { params: Promise<{ id:
   const holderForThisMatch = now < current.kickoffAt ? view.bagHolder : null
   const display = (person: { name: string | null; nickname: string | null }) =>
     person.nickname?.trim() || person.name || ''
-  const rosterCopy = buildRosterMessage(locale, {
-    date: formatMatchDate(current.kickoffAt, locale),
+  const rosterCopies = copyVariants(copyLocale => buildRosterMessage(copyLocale, {
+    date: formatMatchDate(current.kickoffAt, copyLocale),
     venue: current.venue,
     players: roster.map(entry => ({
       name: entry.kind === 'guest' ? (entry.guestName ?? '') : (entry.memberNickname?.trim() || entry.memberName || ''),
@@ -95,7 +95,7 @@ export default async function AdminMatchPage({ params }: { params: Promise<{ id:
     backup: bagDuty?.backup ? display(bagDuty.backup) : null,
     holder: holderForThisMatch ? display(holderForThisMatch) : null,
     url: `${origin}/`,
-  })
+  }))
 
   // Active members not already confirmed, queued or offered on this match.
   const occupied = await db.select({ memberId: entries.memberId }).from(entries)
@@ -193,15 +193,13 @@ export default async function AdminMatchPage({ params }: { params: Promise<{ id:
 
       <Card variant="default" padding="lg" className="space-y-4">
         <h2 className="text-xl font-semibold text-ink">{t('match.copy.title')}</h2>
-        <pre dir="auto" className="whitespace-pre-wrap break-words rounded-[var(--radius-md)] bg-surface-muted border border-line p-4 text-sm text-ink font-mono">{signupCopy}</pre>
-        <CopyMessage text={signupCopy} label={t('match.copy.button')} />
+        <LocalizedCopyMessage variants={signupCopies} defaultLocale={locale} label={t('match.copy.button')} />
       </Card>
 
       {current.status !== 'cancelled' && (
         <Card variant="default" padding="lg" className="space-y-4">
           <h2 className="text-xl font-semibold text-ink">{t('match.copy.rosterTitle')}</h2>
-          <pre dir="auto" className="whitespace-pre-wrap break-words rounded-[var(--radius-md)] bg-surface-muted border border-line p-4 text-sm text-ink font-mono">{rosterCopy}</pre>
-          <CopyMessage text={rosterCopy} label={t('match.copy.rosterButton')} />
+          <LocalizedCopyMessage variants={rosterCopies} defaultLocale={locale} label={t('match.copy.rosterButton')} />
         </Card>
       )}
 
