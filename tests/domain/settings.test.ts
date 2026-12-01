@@ -20,13 +20,15 @@ it('provides default settings for Tuesday Football', () => {
   })
 })
 
-it('stores the bag draw window and rejects values outside 5–1440 minutes', async () => {
+it('stores the bag draw window and rejects values outside 15–1440 minutes', async () => {
   const admin = (await createMember(testDb, { name: 'Boss', role: 'admin' })).member
 
   expect(await updateSettings(testDb, admin.id, { bagDrawMinutesBeforeKickoff: 120 })).toMatchObject({ ok: true })
   expect((await getSettings(testDb)).bagDrawMinutesBeforeKickoff).toBe(120)
 
-  for (const bad of [4, 1441, 60.5]) {
+  expect(await updateSettings(testDb, admin.id, { bagDrawMinutesBeforeKickoff: 15 })).toMatchObject({ ok: true })
+
+  for (const bad of [14, 1441, 60.5]) {
     expect(await updateSettings(testDb, admin.id, { bagDrawMinutesBeforeKickoff: bad }))
       .toEqual({ ok: false, code: 'INVALID_SETTING' })
   }

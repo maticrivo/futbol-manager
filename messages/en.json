@@ -311,7 +311,7 @@
       "kickoffTime": "Kickoff time",
       "queueWindowMinutes": "Queue window (minutes)",
       "bagDrawMinutesBeforeKickoff": "Bag draw (minutes before kickoff)",
-      "bagDrawMinutesBeforeKickoffHint": "The draw runs this many minutes before kickoff, but never before the roster locks.",
+      "bagDrawMinutesBeforeKickoffHint": "The draw runs this many minutes before kickoff, but never before the roster locks. Checks run every 10 minutes, so the minimum is 15.",
       "save": "Save settings",
       "saving": "Saving…",
       "saved": "Settings saved.",

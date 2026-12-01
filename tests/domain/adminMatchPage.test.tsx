@@ -1,9 +1,11 @@
 import type { ReactNode } from 'react'
 import { prerender } from 'react-dom/static'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { entries } from '@/db/schema'
+import { entries, matches } from '@/db/schema'
+import { eq } from 'drizzle-orm'
 import { createMatchForDate } from '@/domain/matches'
 import { createMember } from '@/domain/members'
+import { formatMatchDate } from '@/lib/time'
 import { requireAdmin } from '@/lib/auth'
 import { resetDb, testDb } from '../db'
 
@@ -22,10 +24,18 @@ vi.mock('@/db', async importOriginal => ({
 }))
 // The admin forms are covered elsewhere; this test is about the response lists.
 for (const form of [
-  'AdminRoster', 'AttendanceList', 'BagDutyForm', 'CancelMatchForm', 'CopyMessage', 'DeleteMatchForm', 'EditMatchForm', 'GuestPayments',
+  'AdminRoster', 'AttendanceList', 'BagDutyForm', 'CancelMatchForm', 'CopyMessage', 'DeleteMatchForm', 'GuestPayments',
 ]) {
   vi.doMock(`@/components/${form}`, () => ({ default: () => null }))
 }
+
+let editFormProps: Record<string, unknown> | null = null
+vi.doMock('@/components/EditMatchForm', () => ({
+  default: (props: Record<string, unknown>) => {
+    editFormProps = props
+    return null
+  },
+}))
 
 // The page has async server components, which the synchronous renderer cannot wait for.
 async function renderHtml(node: ReactNode) {
@@ -43,6 +53,19 @@ beforeEach(async () => {
 })
 afterEach(() => {
   vi.useRealTimers()
+})
+
+it('hints the global bag draw time even when the match has an override', async () => {
+  const match = await createMatchForDate(testDb, '2027-03-30')
+  const admin = (await createMember(testDb, { name: 'Boss', role: 'admin' })).member
+  await testDb.update(matches).set({ bagDrawAt: new Date('2027-03-30T06:00:00Z') }).where(eq(matches.id, match.id))
+  vi.mocked(requireAdmin).mockResolvedValue(admin)
+
+  const { default: AdminMatchPage } = await import('@/app/admin/matches/[id]/page')
+  await renderHtml(await AdminMatchPage({ params: Promise.resolve({ id: String(match.id) }) }))
+
+  const globalDefault = formatMatchDate(new Date(match.kickoffAt.getTime() - 60 * 60_000), 'en')
+  expect(editFormProps?.bagDrawHint).toBe(globalDefault)
 })
 
 it('lists who is not going and who has not answered', async () => {

@@ -311,7 +311,7 @@
       "kickoffTime": "Hora de inicio",
       "queueWindowMinutes": "Ventana de lista de espera (minutos)",
       "bagDrawMinutesBeforeKickoff": "Sorteo del bolso (minutos antes del inicio)",
-      "bagDrawMinutesBeforeKickoffHint": "El sorteo se hace antes del inicio, pero nunca antes de cerrar la lista.",
+      "bagDrawMinutesBeforeKickoffHint": "El sorteo se hace antes del inicio, pero nunca antes de cerrar la lista. Las comprobaciones corren cada 10 minutos, así que el mínimo es 15.",
       "save": "Guardar configuración",
       "saving": "Guardando…",
       "saved": "Configuración guardada.",

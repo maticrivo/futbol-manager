@@ -143,7 +143,7 @@ export async function updateSettings(
     if (
       typeof patch.bagDrawMinutesBeforeKickoff !== 'number' ||
       !Number.isInteger(patch.bagDrawMinutesBeforeKickoff) ||
-      patch.bagDrawMinutesBeforeKickoff < 5 ||
+      patch.bagDrawMinutesBeforeKickoff < 15 ||
       patch.bagDrawMinutesBeforeKickoff > 1440
     ) {
       return err('INVALID_SETTING')

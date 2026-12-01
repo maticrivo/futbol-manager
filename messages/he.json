@@ -311,7 +311,7 @@
       "kickoffTime": "שעת תחילת המשחק",
       "queueWindowMinutes": "חלון רשימת המתנה (דקות)",
       "bagDrawMinutesBeforeKickoff": "הגרלת התיק (דקות לפני השריקה)",
-      "bagDrawMinutesBeforeKickoffHint": "ההגרלה מתבצעת לפני השריקה, אך לא לפני נעילת הרשימה.",
+      "bagDrawMinutesBeforeKickoffHint": "ההגרלה מתבצעת לפני השריקה, אך לא לפני נעילת הרשימה. הבדיקות רצות כל 10 דקות, ולכן המינימום הוא 15.",
       "save": "שמירת הגדרות",
       "saving": "שומר…",
       "saved": "ההגדרות נשמרו.",

@@ -172,7 +172,7 @@ export default async function AdminMatchPage({ params }: { params: Promise<{ id:
         guestPhaseAt={localDateTime(current.guestPhaseAt)}
         lockAt={localDateTime(current.lockAt)}
         bagDrawAt={current.bagDrawAt ? localDateTime(current.bagDrawAt) : ''}
-        bagDrawHint={formatMatchDate(resolveBagDrawAt(current, settings), locale)}
+        bagDrawHint={formatMatchDate(resolveBagDrawAt({ ...current, bagDrawAt: null }, settings), locale)}
         locked={locked}
         finished={finished}
         canOpenSignups={canOpenSignups}

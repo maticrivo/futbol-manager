@@ -115,7 +115,7 @@ export default function SettingsForm({
         <input
           name="bagDrawMinutesBeforeKickoff"
           type="number"
-          min={5}
+          min={15}
           max={1440}
           required
           defaultValue={bagDrawMinutesBeforeKickoff}
