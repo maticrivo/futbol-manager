@@ -1,4 +1,5 @@
-import { and, eq, isNotNull, lt, lte, ne, or, sql } from 'drizzle-orm'
+import { and, desc, eq, isNotNull, isNull, lt, lte, ne, or, sql } from 'drizzle-orm'
+import { alias } from 'drizzle-orm/pg-core'
 import type { Db } from '@/db'
 import { bagDuties, entries, matches, users } from '@/db/schema'
 import { err, ok, type Result } from '@/lib/result'
@@ -8,9 +9,45 @@ import { getSettings } from './settings'
 
 export type BagDuty = typeof bagDuties.$inferSelect
 
+export type BagHolder = { memberId: string; name: string | null; nickname: string | null }
+
 export type BagDrawResult =
   | { duty: BagDuty; created: boolean }
   | { duty: null; created: false }
+
+const holderActual = alias(users, 'bag_holder_actual')
+const holderAssigned = alias(users, 'bag_holder_assigned')
+
+/** The taker of the most recent earlier week; `before` is the viewing match's kickoff. */
+export async function getBagHolder(
+  db: Db,
+  input: { before: Date },
+): Promise<BagHolder | null> {
+  const [row] = await db.select({
+    actualMemberId: bagDuties.actualMemberId,
+    actualName: holderActual.name,
+    actualNickname: holderActual.nickname,
+    assignedMemberId: bagDuties.assignedMemberId,
+    assignedName: holderAssigned.name,
+    assignedNickname: holderAssigned.nickname,
+  }).from(bagDuties)
+    .innerJoin(matches, eq(matches.id, bagDuties.matchId))
+    .leftJoin(holderActual, eq(bagDuties.actualMemberId, holderActual.id))
+    .leftJoin(holderAssigned, eq(bagDuties.assignedMemberId, holderAssigned.id))
+    .where(and(
+      lt(matches.kickoffAt, input.before),
+      ne(matches.status, 'cancelled'),
+      // An explicit "no one" record (recorded but empty) leaves the bag where it was.
+      or(isNotNull(bagDuties.actualMemberId), isNull(bagDuties.recordedAt)),
+    ))
+    .orderBy(desc(matches.kickoffAt))
+    .limit(1)
+
+  if (!row) return null
+  return row.actualMemberId
+    ? { memberId: row.actualMemberId, name: row.actualName, nickname: row.actualNickname }
+    : { memberId: row.assignedMemberId, name: row.assignedName, nickname: row.assignedNickname }
+}
 
 export async function getBagCredits(
   db: Db,

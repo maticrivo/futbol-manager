@@ -1,7 +1,7 @@
 import { and, eq } from 'drizzle-orm'
 import { beforeEach, expect, it } from 'vitest'
 import { auditLog, bagDuties, entries, matches, settings, users } from '@/db/schema'
-import { ensureBagDuty, getBagCredits, recordBagTaker, drawBagNow } from '@/domain/bag'
+import { ensureBagDuty, getBagCredits, getBagHolder, recordBagTaker, drawBagNow } from '@/domain/bag'
 import { addGuest, signup } from '@/domain/entries'
 import { createMatchForDate } from '@/domain/matches'
 import { resetDb, testDb } from '../db'
@@ -388,4 +388,52 @@ it('cannot clear a record when no duty exists', async () => {
   })
   expect(cleared).toEqual({ ok: false, code: 'NOT_FOUND' })
   expect(await testDb.select().from(bagDuties)).toHaveLength(0)
+})
+
+it('reports the recorded taker as the current bag holder', async () => {
+  const [ana, beto] = await makeMembers('Ana', 'Beto')
+  await setDuty('2027-03-23', ana, beto)
+  const next = await createMatchForDate(testDb, '2027-03-30')
+  expect(await getBagHolder(testDb, { before: next.kickoffAt }))
+    .toEqual({ memberId: beto, name: 'Beto', nickname: null })
+})
+
+it('falls back to the assignee when the earlier week was never recorded', async () => {
+  const [ana] = await makeMembers('Ana')
+  await setDuty('2027-03-23', ana, null)
+  const next = await createMatchForDate(testDb, '2027-03-30')
+  expect((await getBagHolder(testDb, { before: next.kickoffAt }))?.memberId).toBe(ana)
+})
+
+it('skips a week recorded as no one and keeps the older taker', async () => {
+  const [ana, beto] = await makeMembers('Ana', 'Beto')
+  await setDuty('2027-03-16', beto, null)
+  const none = await createMatchForDate(testDb, '2027-03-23')
+  await testDb.insert(bagDuties).values({
+    matchId: none.id, assignedMemberId: ana, assignedAt: none.kickoffAt,
+    recordedBy: ana, recordedAt: none.kickoffAt,
+  })
+  const next = await createMatchForDate(testDb, '2027-03-30')
+  expect((await getBagHolder(testDb, { before: next.kickoffAt }))?.memberId).toBe(beto)
+})
+
+it('skips cancelled matches', async () => {
+  const [ana, beto] = await makeMembers('Ana', 'Beto')
+  await setDuty('2027-03-16', beto, null)
+  await setDuty('2027-03-23', ana, null, true)
+  const next = await createMatchForDate(testDb, '2027-03-30')
+  expect((await getBagHolder(testDb, { before: next.kickoffAt }))?.memberId).toBe(beto)
+})
+
+it('ignores the viewing match and later matches', async () => {
+  const [ana] = await makeMembers('Ana')
+  const current = await createMatchForDate(testDb, '2027-03-30')
+  await setDuty('2027-03-30', ana, null)
+  await setDuty('2027-04-06', ana, null)
+  expect(await getBagHolder(testDb, { before: current.kickoffAt })).toBeNull()
+})
+
+it('has no holder before the first duty', async () => {
+  const first = await createMatchForDate(testDb, '2027-03-30')
+  expect(await getBagHolder(testDb, { before: first.kickoffAt })).toBeNull()
 })
