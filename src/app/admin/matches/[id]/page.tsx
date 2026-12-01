@@ -16,10 +16,11 @@ import ResponsesPanel from '@/components/ResponsesPanel'
 import { getDb } from '@/db'
 import { entries } from '@/db/schema'
 import { listGuestPayments, type MatchGuestPayment } from '@/domain/billing'
+import { resolveBagDrawAt } from '@/domain/bag'
 import { listMatchCharges } from '@/domain/charges'
 import { advanceMatch } from '@/domain/lock'
 import { listMembers } from '@/domain/members'
-import { getMatch } from '@/domain/matches'
+import { getMatch, getSettings } from '@/domain/matches'
 import { getMatchView } from '@/domain/matchView'
 import { listMatchResponses } from '@/domain/responses'
 import { bagTakerOptions } from '@/lib/bag-duty'
@@ -48,12 +49,13 @@ export default async function AdminMatchPage({ params }: { params: Promise<{ id:
   const now = new Date()
   await advanceMatch(db, match.id, now)
 
-  const [view, responses, members, charges, guestPayments, locale, t, tm] = await Promise.all([
+  const [view, responses, members, charges, guestPayments, settings, locale, t, tm] = await Promise.all([
     getMatchView(db, { matchId: match.id, memberId: admin.id, now }),
     listMatchResponses(db, { matchId: match.id, viewer: admin, now }),
     listMembers(db),
     listMatchCharges(db, match.id),
     listGuestPayments(db, match.id),
+    getSettings(db),
     getLocale(),
     getTranslations('admin'),
     getTranslations('match'),
@@ -167,6 +169,8 @@ export default async function AdminMatchPage({ params }: { params: Promise<{ id:
         signupOpensAt={localDateTime(current.signupOpensAt)}
         guestPhaseAt={localDateTime(current.guestPhaseAt)}
         lockAt={localDateTime(current.lockAt)}
+        bagDrawAt={current.bagDrawAt ? localDateTime(current.bagDrawAt) : ''}
+        bagDrawHint={formatMatchDate(resolveBagDrawAt(current, settings), locale)}
         locked={locked}
         finished={finished}
         canOpenSignups={canOpenSignups}

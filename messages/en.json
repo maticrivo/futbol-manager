@@ -343,6 +343,8 @@
         "signupOpensAt": "Sign-ups open",
         "guestPhaseAt": "Guest sign-ups open",
         "lockAt": "Roster lock",
+        "bagDrawAt": "Bag draw (override)",
+        "bagDrawAtHint": "Leave empty to use the global rule — currently {time} for this match. Never runs before the roster locks.",
         "notes": "Notes",
         "save": "Save changes",
         "saving": "Saving…",

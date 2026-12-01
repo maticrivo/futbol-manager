@@ -45,6 +45,24 @@ beforeEach(async () => {
   await resetDb()
 })
 
+it('updateMatchAction stores and clears the bag draw override', async () => {
+  const admin = (await createMember(testDb, { name: 'Boss', role: 'admin' })).member
+  const match = await createMatchForDate(testDb, '2027-03-30')
+  vi.mocked(requireAdmin).mockResolvedValue(admin)
+
+  const form = new FormData()
+  form.set('matchId', String(match.id))
+  form.set('bagDrawAt', '2027-03-29T12:00')
+  expect(await updateMatchAction(null, form)).toEqual({ ok: true })
+  expect((await getMatch(testDb, match.id))?.bagDrawAt?.toISOString()).toBe('2027-03-29T09:00:00.000Z')
+
+  const clear = new FormData()
+  clear.set('matchId', String(match.id))
+  clear.set('bagDrawAt', '')
+  expect(await updateMatchAction(null, clear)).toEqual({ ok: true })
+  expect((await getMatch(testDb, match.id))?.bagDrawAt).toBeNull()
+})
+
 it('updateMatchAction freezes money fields after lock and returns the code', async () => {
   const admin = (await createMember(testDb, { name: 'Boss', role: 'admin' })).member
   const match = await createMatchForDate(testDb, '2027-03-30')

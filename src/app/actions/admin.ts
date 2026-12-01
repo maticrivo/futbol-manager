@@ -351,6 +351,16 @@ export async function updateMatchAction(_prev: ActionResult | null, formData: Fo
       patch[field] = value
     }
   }
+  if (formData.has('bagDrawAt')) {
+    const raw = stringField(formData, 'bagDrawAt').trim()
+    if (raw === '') {
+      patch.bagDrawAt = null
+    } else {
+      const parsed = DateTime.fromISO(raw, { zone: TZ })
+      if (!parsed.isValid) return { ok: false, code: 'INVALID_PATCH' }
+      patch.bagDrawAt = parsed.toJSDate()
+    }
+  }
 
   const result = await updateMatch(db, { actorId: admin.id, matchId, now: new Date(), patch })
   if (!result.ok) return { ok: false, code: result.code }

@@ -38,6 +38,8 @@ export default function EditMatchForm({
   signupOpensAt,
   guestPhaseAt,
   lockAt,
+  bagDrawAt,
+  bagDrawHint,
   locked,
   finished,
   canOpenSignups,
@@ -52,6 +54,8 @@ export default function EditMatchForm({
   signupOpensAt: string
   guestPhaseAt: string
   lockAt: string
+  bagDrawAt: string
+  bagDrawHint: string
   locked: boolean
   finished: boolean
   canOpenSignups?: boolean
@@ -134,6 +138,13 @@ export default function EditMatchForm({
           <input
             name="lockAt" type="datetime-local" defaultValue={lockAt}
             readOnly={moneyDisabled} disabled={moneyDisabled}
+            className="h-11 w-full rounded-[var(--radius-md)] border border-line bg-surface px-3 py-2 text-sm text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus disabled:opacity-60"
+          />
+        </Field>
+
+        <Field label={t('admin.match.edit.bagDrawAt')} hint={t('admin.match.edit.bagDrawAtHint', { time: bagDrawHint })}>
+          <input
+            name="bagDrawAt" type="datetime-local" defaultValue={bagDrawAt} disabled={finished}
             className="h-11 w-full rounded-[var(--radius-md)] border border-line bg-surface px-3 py-2 text-sm text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus disabled:opacity-60"
           />
         </Field>

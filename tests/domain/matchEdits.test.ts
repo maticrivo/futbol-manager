@@ -22,6 +22,36 @@ it('freezes money fields after lock but allows venue', async () => {
   expect(venue.ok).toBe(true)
 })
 
+it('stores and clears the bag draw override, rejecting times at or after kickoff', async () => {
+  const match = await createMatchForDate(testDb, '2027-03-30')
+  const admin = (await createMember(testDb, { name: 'Boss', role: 'admin' })).member
+  const now = new Date('2027-03-27T10:00:00Z')
+  const base = { actorId: admin.id, matchId: match.id, now }
+  const override = new Date('2027-03-29T09:00:00Z')
+
+  expect(await updateMatch(testDb, { ...base, patch: { bagDrawAt: override } }))
+    .toMatchObject({ ok: true, value: { bagDrawAt: override } })
+  expect(await updateMatch(testDb, { ...base, patch: { bagDrawAt: match.kickoffAt } }))
+    .toEqual({ ok: false, code: 'INVALID_PATCH' })
+  expect(await updateMatch(testDb, { ...base, patch: { bagDrawAt: new Date('nope') } }))
+    .toEqual({ ok: false, code: 'INVALID_PATCH' })
+  expect(await updateMatch(testDb, { ...base, patch: { bagDrawAt: null } }))
+    .toMatchObject({ ok: true, value: { bagDrawAt: null } })
+})
+
+it('rejects moving kickoff earlier than an existing bag draw override', async () => {
+  const match = await createMatchForDate(testDb, '2027-03-30')
+  const admin = (await createMember(testDb, { name: 'Boss', role: 'admin' })).member
+  const now = new Date('2027-03-27T10:00:00Z')
+  const bagDrawAt = match.kickoffAt
+  await testDb.update(matches).set({ bagDrawAt }).where(eq(matches.id, match.id))
+
+  expect(await updateMatch(testDb, {
+    actorId: admin.id, matchId: match.id, now,
+    patch: { kickoffAt: new Date(bagDrawAt.getTime() - 60_000) },
+  })).toEqual({ ok: false, code: 'INVALID_PATCH' })
+})
+
 it('sets and clears the venue map link, rejecting invalid URLs', async () => {
   const match = await createMatchForDate(testDb, '2027-03-30')
   const admin = (await createMember(testDb, { name: 'Boss', role: 'admin' })).member

@@ -343,6 +343,8 @@
         "signupOpensAt": "Apertura de inscripción",
         "guestPhaseAt": "Apertura de invitados",
         "lockAt": "Cierre de lista",
+        "bagDrawAt": "Sorteo del bolso (excepción)",
+        "bagDrawAtHint": "Vacío = la regla general, para este partido: {time}. Nunca se sortea antes de cerrar la lista.",
         "notes": "Notas",
         "save": "Guardar cambios",
         "saving": "Guardando…",

@@ -21,11 +21,12 @@ export type UpdateMatchPatch = {
   signupOpensAt?: Date
   guestPhaseAt?: Date
   lockAt?: Date
+  bagDrawAt?: Date | null
   notes?: string
 }
 
 const PATCH_KEYS = new Set([
-  'kickoffAt', 'venue', 'venueUrl', 'capacity', 'costAgorot', 'signupOpensAt', 'guestPhaseAt', 'lockAt', 'notes',
+  'kickoffAt', 'venue', 'venueUrl', 'capacity', 'costAgorot', 'signupOpensAt', 'guestPhaseAt', 'lockAt', 'bagDrawAt', 'notes',
 ])
 const MONEY_KEYS = new Set(['costAgorot', 'capacity', 'signupOpensAt', 'guestPhaseAt', 'lockAt'])
 
@@ -96,6 +97,12 @@ export async function updateMatch(
       }
     }
 
+    if (patch.bagDrawAt !== undefined && patch.bagDrawAt !== null) {
+      if (!(patch.bagDrawAt instanceof Date) || Number.isNaN(patch.bagDrawAt.getTime())) {
+        return err('INVALID_PATCH')
+      }
+    }
+
     if (patch.kickoffAt !== undefined) {
       const date = DateTime.fromJSDate(patch.kickoffAt, { zone: TZ }).toISODate()
       if (date !== match.matchDate) return err('INVALID_PATCH')
@@ -111,6 +118,9 @@ export async function updateMatch(
       return err('INVALID_PATCH')
     }
 
+    const drawOverride = patch.bagDrawAt !== undefined ? patch.bagDrawAt : match.bagDrawAt
+    if (drawOverride !== null && drawOverride.getTime() >= kickoffAt.getTime()) return err('INVALID_PATCH')
+
     const updates: Partial<typeof matches.$inferInsert> = { updatedAt: now }
     if (venue !== undefined) updates.venue = venue
     if (venueUrl !== undefined) updates.venueUrl = venueUrl
@@ -120,6 +130,7 @@ export async function updateMatch(
     if (patch.signupOpensAt !== undefined) updates.signupOpensAt = patch.signupOpensAt
     if (patch.guestPhaseAt !== undefined) updates.guestPhaseAt = patch.guestPhaseAt
     if (patch.lockAt !== undefined) updates.lockAt = patch.lockAt
+    if (patch.bagDrawAt !== undefined) updates.bagDrawAt = patch.bagDrawAt
     if (patch.kickoffAt !== undefined) updates.kickoffAt = patch.kickoffAt
 
     await tx.update(matches).set(updates).where(eq(matches.id, matchId))
