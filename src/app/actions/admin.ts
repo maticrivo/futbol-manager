@@ -266,6 +266,13 @@ export async function updateSettingsAction(_prev: ActionResult | null, formData:
   }
   patch.queueWindowMinutes = queueWindowMinutes
 
+  const bagDrawValue = formData.get('bagDrawMinutesBeforeKickoff')
+  const bagDrawMinutesBeforeKickoff = typeof bagDrawValue === 'string' ? Number(bagDrawValue) : NaN
+  if (!Number.isInteger(bagDrawMinutesBeforeKickoff)) {
+    return { ok: false, code: 'INVALID_SETTING' }
+  }
+  patch.bagDrawMinutesBeforeKickoff = bagDrawMinutesBeforeKickoff
+
   const result = await updateSettings(db, admin.id, patch)
   if (!result.ok) {
     return { ok: false, code: result.code }

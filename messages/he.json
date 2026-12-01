@@ -310,6 +310,8 @@
       "venue": "מגרש",
       "kickoffTime": "שעת תחילת המשחק",
       "queueWindowMinutes": "חלון רשימת המתנה (דקות)",
+      "bagDrawMinutesBeforeKickoff": "הגרלת התיק (דקות לפני השריקה)",
+      "bagDrawMinutesBeforeKickoffHint": "ההגרלה מתבצעת לפני השריקה, אך לא לפני נעילת הרשימה.",
       "save": "שמירת הגדרות",
       "saving": "שומר…",
       "saved": "ההגדרות נשמרו.",

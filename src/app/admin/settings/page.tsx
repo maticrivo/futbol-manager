@@ -24,6 +24,7 @@ export default async function AdminSettings() {
           kickoffTime={settings.kickoffTime}
           queueWindowMinutes={settings.queueWindowMinutes}
           payboxUrl={settings.payboxUrl}
+          bagDrawMinutesBeforeKickoff={settings.bagDrawMinutesBeforeKickoff}
         />
       </Card>
     </div>

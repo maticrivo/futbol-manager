@@ -310,6 +310,8 @@
       "venue": "Lugar",
       "kickoffTime": "Hora de inicio",
       "queueWindowMinutes": "Ventana de lista de espera (minutos)",
+      "bagDrawMinutesBeforeKickoff": "Sorteo del bolso (minutos antes del inicio)",
+      "bagDrawMinutesBeforeKickoffHint": "El sorteo se hace antes del inicio, pero nunca antes de cerrar la lista.",
       "save": "Guardar configuración",
       "saving": "Guardando…",
       "saved": "Configuración guardada.",

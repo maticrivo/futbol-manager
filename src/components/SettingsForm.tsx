@@ -15,6 +15,7 @@ export default function SettingsForm({
   kickoffTime,
   queueWindowMinutes,
   payboxUrl,
+  bagDrawMinutesBeforeKickoff,
 }: {
   capacity: number
   costShekels: string
@@ -23,6 +24,7 @@ export default function SettingsForm({
   kickoffTime: string
   queueWindowMinutes: number
   payboxUrl: string
+  bagDrawMinutesBeforeKickoff: number
 }) {
   const t = useTranslations()
   const [state, formAction] = useActionState(updateSettingsAction, null)
@@ -105,6 +107,18 @@ export default function SettingsForm({
           max={1440}
           required
           defaultValue={queueWindowMinutes}
+          className="w-full rounded-[var(--radius-md)] border border-line bg-surface px-3.5 py-2.5 text-sm text-ink focus:border-primary focus:outline-none focus:ring-1 focus:ring-focus"
+        />
+      </Field>
+
+      <Field label={t('admin.settings.bagDrawMinutesBeforeKickoff')} hint={t('admin.settings.bagDrawMinutesBeforeKickoffHint')} required>
+        <input
+          name="bagDrawMinutesBeforeKickoff"
+          type="number"
+          min={5}
+          max={1440}
+          required
+          defaultValue={bagDrawMinutesBeforeKickoff}
           className="w-full rounded-[var(--radius-md)] border border-line bg-surface px-3.5 py-2.5 text-sm text-ink focus:border-primary focus:outline-none focus:ring-1 focus:ring-focus"
         />
       </Field>
