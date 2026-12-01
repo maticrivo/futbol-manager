@@ -1,8 +1,8 @@
 import { eq } from 'drizzle-orm'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { revalidatePath } from 'next/cache'
-import { clearDeclineAction, declineAction, signupAction, withdrawAction } from '@/app/actions/match'
-import { signup } from '@/domain/entries'
+import { clearDeclineAction, declineAction, removeGuestAction, signupAction, withdrawAction } from '@/app/actions/match'
+import { addGuest, signup } from '@/domain/entries'
 import { createMatchForDate, getMatch } from '@/domain/matches'
 import { createMember } from '@/domain/members'
 import { savePushSubscription } from '@/domain/notifications'
@@ -190,6 +190,40 @@ it('pushes a freed spot when a member answers No voy', async () => {
   try {
     vi.setSystemTime(actionTime)
     expect(await declineAction(null, form(match.id))).toEqual({ ok: true })
+  } finally {
+    vi.useRealTimers()
+  }
+
+  expect(defaultTransport).toHaveBeenCalledTimes(1)
+  expect(defaultTransport).toHaveBeenCalledWith(
+    expect.objectContaining({ memberId: waiter.id }),
+    expect.objectContaining({ title: 'A spot opened up' }),
+  )
+  expect(await testDb.select().from(notificationLog)).toMatchObject([
+    { memberId: waiter.id, eventKey: `queue_offer:${queued.value.id}:${actionTime.getTime()}` },
+  ])
+})
+
+it('pushes a freed spot when a host removes a guest who holds one', async () => {
+  const match = await createMatchForDate(testDb, '2027-03-30')
+  await testDb.update(matches).set({ capacity: 2 }).where(eq(matches.id, match.id))
+  const { member: holder } = await createMember(testDb, { name: 'Holder' })
+  const { member: waiter } = await createMember(testDb, { name: 'Waiter' })
+  await savePushSubscription(testDb, { memberId: waiter.id, endpoint: 'https://push/waiter', p256dh: 'k', auth: 'a' })
+  expect((await signup(testDb, { memberId: holder.id, matchId: match.id, now: match.signupOpensAt })).ok).toBe(true)
+  const guest = await addGuest(testDb, {
+    hostMemberId: holder.id, matchId: match.id, name: 'Dani', now: match.guestPhaseAt,
+  })
+  if (!guest.ok) throw new Error(guest.code)
+  const queued = await joinQueue(testDb, { memberId: waiter.id, matchId: match.id, now: match.guestPhaseAt })
+  if (!queued.ok) throw new Error(queued.code)
+
+  vi.mocked(requireMember).mockResolvedValue(holder)
+  const actionTime = new Date(match.guestPhaseAt.getTime() + 60_000)
+  vi.useFakeTimers({ toFake: ['Date'] })
+  try {
+    vi.setSystemTime(actionTime)
+    expect(await removeGuestAction(null, form(match.id, guest.value.id))).toEqual({ ok: true })
   } finally {
     vi.useRealTimers()
   }
