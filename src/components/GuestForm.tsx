@@ -3,7 +3,7 @@ import MatchActionForm from './MatchActionForm'
 import { Card } from '@/components/ui/Card'
 import { Icon } from '@/components/ui/icons'
 
-export default async function GuestForm({ matchId }: { matchId: number }) {
+export default async function GuestForm({ matchId, spotsLeft }: { matchId: number; spotsLeft: number }) {
   const t = await getTranslations('match')
   return (
     <Card className="space-y-3">
@@ -11,6 +11,7 @@ export default async function GuestForm({ matchId }: { matchId: number }) {
         <Icon name="user-plus" size={18} className="text-primary" />
         {t('guests')}
       </h2>
+      {spotsLeft === 0 && <p className="text-sm text-muted">{t('guestWaitlistHint')}</p>}
       <MatchActionForm intent="addGuest" matchId={matchId} />
     </Card>
   )

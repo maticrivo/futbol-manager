@@ -194,6 +194,22 @@ it('notifies a promotion from expireOffers once using the entry ID', async () =>
   ])
 })
 
+it('notifies a guest’s host when the guest is offered a spot', async () => {
+  const match = await matchFixture()
+  const host = await subscribedMember('Host')
+  await testDb.insert(entries).values({
+    matchId: match.id, kind: 'guest', guestName: 'Dani', hostMemberId: host.id, memberId: null,
+    status: 'offered', offeredAt: now, offerExpiresAt: new Date(now.getTime() + 30 * 60_000),
+  })
+  const [offered] = await testDb.select().from(entries).where(eq(entries.status, 'offered'))
+  const transport = transportOk()
+
+  expect(await notifyOffer(testDb, offered, match, transport, now)).toBe(true)
+  expect(await testDb.select().from(notificationLog)).toMatchObject([
+    { memberId: host.id, eventKey: `queue_offer:${offered.id}:${now.getTime()}` },
+  ])
+})
+
 it.each([
   ['signup_open', '2027-03-26T06:00:00.000Z', '2027-03-26T06:30:00.000Z'],
   ['guest_phase', '2027-03-29T11:00:00.000Z', '2027-03-29T11:30:00.000Z'],

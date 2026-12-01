@@ -51,6 +51,32 @@ it('lists the guest and host names without treating the guest as the host’s ow
   expect(view.roster).toMatchObject([{ kind: 'guest', guestName: 'Noa', hostName: 'Ana' }])
 })
 
+it('lists a queued guest and shows its offer to the host', async () => {
+  const match = await createMatchForDate(testDb, '2027-03-30')
+  const now = new Date('2027-03-27T10:00:00Z')
+  const players = []
+  for (let i = 0; i < 14; i++) {
+    const { member } = await createMember(testDb, { name: `P${i}` })
+    const signed = await signup(testDb, { memberId: member.id, matchId: match.id, now })
+    if (!signed.ok) throw new Error(signed.code)
+    players.push(signed.value)
+  }
+  const { member: host } = await createMember(testDb, { name: 'Ana' })
+  const guest = await addGuest(testDb, { hostMemberId: host.id, matchId: match.id, name: 'Noa', now: match.guestPhaseAt })
+  if (!guest.ok) throw new Error(guest.code)
+
+  const queued = await getMatchView(testDb, { matchId: match.id, memberId: host.id, now: match.guestPhaseAt })
+  expect(queued.queue).toMatchObject([{ id: guest.value.id, kind: 'guest', guestName: 'Noa', status: 'queued' }])
+  expect(queued.myQueueEntry).toBeNull()
+  expect(queued.guestOffers).toEqual([])
+
+  const first = players[0]
+  expect((await withdraw(testDb, { entryId: first.id, actorMemberId: first.memberId!, now: match.guestPhaseAt })).ok).toBe(true)
+  const offered = await getMatchView(testDb, { matchId: match.id, memberId: host.id, now: match.guestPhaseAt })
+  expect(offered.guestOffers).toMatchObject([{ id: guest.value.id, kind: 'guest', guestName: 'Noa', status: 'offered' }])
+  expect(offered.myOffer).toBeNull()
+})
+
 it('includes each member nickname and image for the roster avatar', async () => {
   const match = await createMatchForDate(testDb, '2027-03-30')
   const { member } = await createMember(testDb, {

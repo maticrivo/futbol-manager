@@ -173,13 +173,15 @@ export function notifyOffer(db: Db, entry: Entry, match: Match, transport: PushT
 export function notifyOffer(db: Db, entry: Entry, match: Match, transport: PushTransport, now: Date): Promise<boolean>
 export async function notifyOffer(db: Db, entry: Entry, match: Match, transport: PushTransport, now?: Date): Promise<void | boolean> {
   const sendOffer = async (): Promise<boolean> => {
-    if (entry.memberId === null) return false
+    // Guests have no account: their host gets the offer and claims it for them.
+    const recipientId = entry.kind === 'guest' ? entry.hostMemberId : entry.memberId
+    if (recipientId === null) return false
     const [member] = await db.select({ locale: users.locale }).from(users)
-      .where(and(eq(users.id, entry.memberId), eq(users.status, 'active')))
+      .where(and(eq(users.id, recipientId), eq(users.status, 'active')))
     if (!member) return false
 
     return sendMemberNotification(db, {
-      memberId: entry.memberId,
+      memberId: recipientId,
       category: 'queue_offer',
       // Rows are reused when a member rejoins, so each offer is keyed by when it was made.
       eventKey: `queue_offer:${entry.id}:${entry.offeredAt?.getTime() ?? 0}`,

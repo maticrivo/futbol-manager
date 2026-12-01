@@ -42,7 +42,7 @@ export default async function Home() {
     getMatchView(db, { matchId: upcoming.id, memberId: member.id, now }),
     listMatchResponses(db, { matchId: upcoming.id, viewer: member, now }),
   ])
-  const { match, phase, spotsLeft, roster, queue, queuePosition, myEntry, myQueueEntry, myOffer } = view
+  const { match, phase, spotsLeft, roster, queue, queuePosition, myEntry, myQueueEntry, myOffer, guestOffers } = view
   const actions = answerActions(view)
 
   return (
@@ -78,9 +78,12 @@ export default async function Home() {
         myEntry={myEntry}
         myQueueEntry={myQueueEntry}
         myOffer={myOffer}
+        guestOffers={guestOffers}
+        memberId={member.id}
+        asAdmin={member.role === 'admin'}
       />
       <ResponsesPanel {...responses} showEmpty={phase === 'open' || phase === 'guest'} />
-      {phase === 'guest' && <GuestForm matchId={match.id} />}
+      {phase === 'guest' && <GuestForm matchId={match.id} spotsLeft={spotsLeft} />}
       <MobileActionBar
         actions={actions}
         matchId={match.id}

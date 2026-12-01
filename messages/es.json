@@ -102,6 +102,7 @@
     "decline": "No voy",
     "notSure": "Todavía no sé",
     "guests": "Invitados",
+    "guestWaitlistHint": "El partido está lleno, así que las personas invitadas nuevas se suman a la lista de espera.",
     "guestName": "Nombre de la persona invitada",
     "guestNamePlaceholder": "Nombre completo de la persona invitada",
     "addGuest": "Agregar invitado",
@@ -139,6 +140,7 @@
     "join": "Anotarme a la lista de espera",
     "leave": "Salir de la lista de espera",
     "offered": "Hay un lugar reservado para vos.",
+    "guestOffered": "Hay un lugar reservado para tu invitado {name}.",
     "claim": "Aceptar lugar",
     "expires": "La oferta vence: <bidi>{expiration}</bidi>"
   },

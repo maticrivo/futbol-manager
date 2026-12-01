@@ -113,7 +113,9 @@ export async function claimOffer(
     const [entry] = await tx.select().from(entries)
       .where(and(eq(entries.id, entryId), eq(entries.matchId, match.id))).for('update')
     if (!entry) return err('NOT_FOUND')
-    if (entry.memberId !== memberId) return err('NOT_OWNER')
+    // A guest has no account, so the host claims and holds the offer for them.
+    const ownsEntry = entry.kind === 'guest' ? entry.hostMemberId === memberId : entry.memberId === memberId
+    if (!ownsEntry) return err('NOT_OWNER')
     if (entry.status !== 'offered') return err('NOT_OFFERED')
     if (!entry.offerExpiresAt || entry.offerExpiresAt <= now) return err('OFFER_EXPIRED')
     if (isLocked(match, now)) return err('MATCH_LOCKED')

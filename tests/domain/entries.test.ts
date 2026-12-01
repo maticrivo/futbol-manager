@@ -70,7 +70,7 @@ it('frees a spot on withdrawal, lets the same member sign up again, and blocks w
   expect(await withdraw(testDb, { entryId, actorMemberId: memberId, now: after })).toEqual({ ok: false, code: 'LOCKED' })
 })
 
-it('opens guests only from Monday 14:00 and counts them against capacity', async () => {
+it('opens guests only from Monday 14:00, confirms while there is room and queues when full', async () => {
   const { match, made } = await setup(12)
   const input = { hostMemberId: made[0].id, matchId: match.id, name: 'Dani' }
   const early = new Date('2027-03-29T10:59:00Z')
@@ -79,7 +79,9 @@ it('opens guests only from Monday 14:00 and counts them against capacity', async
     ok: true, value: { kind: 'guest', status: 'confirmed', guestName: 'Dani', memberId: null, hostMemberId: made[0].id },
   })
   expect((await addGuest(testDb, { ...input, name: 'Eli', now: guestOpen })).ok).toBe(true)
-  expect(await addGuest(testDb, { ...input, name: 'TooLate', now: guestOpen })).toEqual({ ok: false, code: 'FULL' })
+  expect(await addGuest(testDb, { ...input, name: 'TooLate', now: guestOpen })).toMatchObject({
+    ok: true, value: { kind: 'guest', status: 'queued', guestName: 'TooLate', memberId: null },
+  })
   expect(await confirmedCount(testDb, match.id)).toBe(14)
 })
 
@@ -113,7 +115,7 @@ it('reserves spots for offered entries against the match capacity snapshot', asy
   expect(await freeSpots(testDb, match.id)).toBe(0)
   expect(await signup(testDb, { memberId: made[2].id, matchId: match.id, now })).toEqual({ ok: false, code: 'FULL' })
   expect(await addGuest(testDb, { hostMemberId: made[0].id, matchId: match.id, name: 'Dani', now: guestOpen }))
-    .toEqual({ ok: false, code: 'FULL' })
+    .toMatchObject({ ok: true, value: { status: 'queued' } })
 })
 
 it('reads standalone free spots in one statement per call', async () => {

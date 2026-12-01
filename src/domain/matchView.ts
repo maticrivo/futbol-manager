@@ -24,6 +24,7 @@ export type MatchView = {
   myEntry: Entry | null
   myQueueEntry: Entry | null
   myOffer: Entry | null
+  guestOffers: Entry[]
   myResponse: MatchResponse
   bagDuty: BagDutyView | null
 }
@@ -89,12 +90,14 @@ export async function getMatchView(
   let myEntry: Entry | null = null
   let myQueueEntry: Entry | null = null
   let myOffer: Entry | null = null
+  const guestOffers: Entry[] = []
   let queuePosition: number | null = null
   let pendingOffers = 0
 
   for (const { entry, memberName, memberNickname, memberImage, hostName } of rows) {
     if (!entry) continue
     const isMine = entry.kind === 'member' && entry.memberId === memberId
+    const isMyGuest = entry.kind === 'guest' && entry.hostMemberId === memberId
     if (entry.status === 'confirmed') {
       roster.push({ ...entry, memberName, memberNickname, memberImage, hostName })
       if (isMine) myEntry = entry
@@ -107,11 +110,12 @@ export async function getMatchView(
     } else if (entry.status === 'offered') {
       pendingOffers++
       if (isMine) myOffer = entry
+      else if (isMyGuest) guestOffers.push(entry)
     }
   }
 
   return {
     match, phase: phaseAt(match, now), spotsLeft: Math.max(0, match.capacity - roster.length - pendingOffers),
-    roster, queue, queuePosition, myEntry, myQueueEntry, myOffer, myResponse: responseOf(mine?.status ?? null), bagDuty,
+    roster, queue, queuePosition, myEntry, myQueueEntry, myOffer, guestOffers, myResponse: responseOf(mine?.status ?? null), bagDuty,
   }
 }

@@ -102,6 +102,7 @@
     "decline": "Not going",
     "notSure": "Not sure yet",
     "guests": "Guests",
+    "guestWaitlistHint": "The match is full, so new guests join the waiting list.",
     "guestName": "Guest name",
     "guestNamePlaceholder": "Guest full name",
     "addGuest": "Add guest",
@@ -139,6 +140,7 @@
     "join": "Join the waiting list",
     "leave": "Leave the waiting list",
     "offered": "A spot is reserved for you.",
+    "guestOffered": "A spot is reserved for your guest {name}.",
     "claim": "Claim spot",
     "expires": "Offer expires: <bidi>{expiration}</bidi>"
   },

@@ -103,7 +103,7 @@ it('makes two simultaneous offers after two withdrawals in a row', async () => {
     .toEqual([members[14].id, members[15].id])
 })
 
-it('blocks guest signup during the guest phase when an offer reserves the spot', async () => {
+it('queues a guest when an offer already reserves the free spot', async () => {
   const { match, members } = await setup(13)
   const hostMemberId = members[0].id
   const guestInput = { hostMemberId, matchId: match.id, now: guestOpen }
@@ -115,7 +115,48 @@ it('blocks guest signup during the guest phase when an offer reserves the spot',
     entryId: guest.value.id, actorMemberId: hostMemberId, now: guestOpen,
   })).ok).toBe(true)
   expect((await pendingOffer(match.id))?.memberId).toBe(members[14].id)
-  expect(await addGuest(testDb, { ...guestInput, name: 'Eli' })).toEqual({ ok: false, code: 'FULL' })
+  expect(await addGuest(testDb, { ...guestInput, name: 'Eli' })).toMatchObject({
+    ok: true, value: { kind: 'guest', guestName: 'Eli', status: 'queued' },
+  })
+})
+
+it('offers a freed spot to a queued guest and the host claims it in their place', async () => {
+  const { match, members } = await setup(14)
+  const hostMemberId = members[0].id
+  const guest = await addGuest(testDb, { hostMemberId, matchId: match.id, name: 'Dani', now: guestOpen })
+  if (!guest.ok) throw new Error(guest.code)
+  expect(guest.value.status).toBe('queued')
+
+  await withdraw(testDb, { entryId: await entryId(match.id, hostMemberId), actorMemberId: hostMemberId, now: guestOpen })
+  const offer = await pendingOffer(match.id)
+  expect(offer).toMatchObject({ id: guest.value.id, kind: 'guest', guestName: 'Dani', status: 'offered' })
+
+  const later = new Date(guestOpen.getTime() + 60_000)
+  expect(await claimOffer(testDb, { entryId: guest.value.id, memberId: members[1].id, now: later }))
+    .toEqual({ ok: false, code: 'NOT_OWNER' })
+  expect(await claimOffer(testDb, { entryId: guest.value.id, memberId: hostMemberId, now: later })).toMatchObject({
+    ok: true, value: { id: guest.value.id, kind: 'guest', status: 'confirmed', offeredAt: null, offerExpiresAt: null },
+  })
+})
+
+it('lets a host remove a queued or offered guest and passes the offer on', async () => {
+  const { match, members } = await setup(14)
+  const hostMemberId = members[0].id
+  const queued = await addGuest(testDb, { hostMemberId, matchId: match.id, name: 'Queued', now: guestOpen })
+  if (!queued.ok) throw new Error(queued.code)
+  expect(await removeGuest(testDb, {
+    entryId: queued.value.id, actorMemberId: hostMemberId, now: guestOpen,
+  })).toMatchObject({ ok: true, value: { status: 'removed' } })
+
+  const offered = await addGuest(testDb, { hostMemberId, matchId: match.id, name: 'Offered', now: guestOpen })
+  if (!offered.ok) throw new Error(offered.code)
+  await withdraw(testDb, { entryId: await entryId(match.id, hostMemberId), actorMemberId: hostMemberId, now: guestOpen })
+  expect((await pendingOffer(match.id))?.id).toBe(offered.value.id)
+
+  expect(await removeGuest(testDb, {
+    entryId: offered.value.id, actorMemberId: hostMemberId, now: guestOpen,
+  })).toMatchObject({ ok: true, value: { status: 'removed' } })
+  expect(await pendingOffers(match.id)).toEqual([])
 })
 
 it('reserves a vacancy before a signup waiting behind the withdrawal can take it', async () => {

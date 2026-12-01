@@ -180,7 +180,7 @@ export async function clearDecline(
 export async function addGuest(
   db: Db,
   { hostMemberId, matchId, name, now }: { hostMemberId: string; matchId: number; name: string; now: Date },
-): Promise<Result<Entry, 'GUEST_PHASE_CLOSED' | 'FULL' | 'MATCH_LOCKED' | 'INVALID_NAME' | 'MATCH_CANCELLED'>> {
+): Promise<Result<Entry, 'GUEST_PHASE_CLOSED' | 'MATCH_LOCKED' | 'INVALID_NAME' | 'MATCH_CANCELLED'>> {
   return db.transaction(async tx => {
     const match = await lockMatch(tx, matchId)
     if (match?.status === 'cancelled') return err('MATCH_CANCELLED')
@@ -188,11 +188,12 @@ export async function addGuest(
     if (now < match.guestPhaseAt) return err('GUEST_PHASE_CLOSED')
     const guestName = name.trim()
     if (!guestName) return err('INVALID_NAME')
-    if (await remainingSpots(tx, match) <= 0) return err('FULL')
 
+    // Guests wait in the same line as members when the match is full.
+    const status = await remainingSpots(tx, match) > 0 ? 'confirmed' : 'queued'
     const [inserted] = await tx.insert(entries)
       .values({
-        matchId, hostMemberId, guestName, kind: 'guest', memberId: null, status: 'confirmed',
+        matchId, hostMemberId, guestName, kind: 'guest', memberId: null, status,
         createdAt: now, updatedAt: now,
       })
       .returning({ id: entries.id })
@@ -208,7 +209,10 @@ export async function removeGuest(
     const match = await lockMatchForEntry(tx, entryId)
     if (!match) return err('NOT_FOUND')
     const [entry] = await tx.select().from(entries)
-      .where(and(eq(entries.id, entryId), eq(entries.matchId, match.id), eq(entries.status, 'confirmed'))).for('update')
+      .where(and(
+        eq(entries.id, entryId), eq(entries.matchId, match.id),
+        inArray(entries.status, ['confirmed', 'queued', 'offered']),
+      )).for('update')
     if (!entry) return err('NOT_FOUND')
     if (entry.kind !== 'guest') return err('NOT_GUEST')
     if (entry.hostMemberId !== actorMemberId && asAdmin !== true) return err('NOT_OWNER')

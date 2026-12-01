@@ -102,6 +102,7 @@
     "decline": "לא אגיע",
     "notSure": "עוד לא החלטתי",
     "guests": "אורחים",
+    "guestWaitlistHint": "המשחק מלא, ולכן אורחים חדשים מצטרפים לרשימת ההמתנה.",
     "guestName": "שם האורח",
     "guestNamePlaceholder": "שם מלא של האורח",
     "addGuest": "הוספת אורח",
@@ -139,6 +140,7 @@
     "join": "הצטרפות לרשימת ההמתנה",
     "leave": "יציאה מרשימת ההמתנה",
     "offered": "מקום נשמר עבורך.",
+    "guestOffered": "מקום נשמר עבור האורח שלך {name}.",
     "claim": "אישור המקום",
     "expires": "המקום שמור עד: <bidi>{expiration}</bidi>"
   },
