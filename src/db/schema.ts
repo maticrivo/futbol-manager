@@ -71,6 +71,7 @@ export const matches = pgTable('matches', {
   signupOpensAt: timestamp('signup_opens_at', { withTimezone: true, precision: 3, mode: 'date' }).notNull(),
   guestPhaseAt: timestamp('guest_phase_at', { withTimezone: true, precision: 3, mode: 'date' }).notNull(),
   lockAt: timestamp('lock_at', { withTimezone: true, precision: 3, mode: 'date' }).notNull(),
+  bagDrawAt: timestamp('bag_draw_at', { withTimezone: true, precision: 3, mode: 'date' }),
   venue: varchar('venue', { length: 160 }).notNull().default(''),
   venueUrl: varchar('venue_url', { length: 500 }),
   costAgorot: integer('cost_agorot').notNull(),
