@@ -112,9 +112,12 @@ one locks; an admin can edit it or cancel a week (holiday).
 - Each charge stores its own amount and billing month at creation. Later
   changes to the match's cost or date never restate an existing charge.
 - An admin can waive a charge with a required reason. The main case: the
-  member found a substitute in time. The substitute is added as the guest
-  of a member (normally the absent member), pays on the night, and the
-  absent member's charge is waived.
+  member found a substitute in time. Guests enter only through the candidate
+  flow, so the substitute must have been proposed before the roster locked and
+  is then approved post-lock with a reason; the substitute pays on the night
+  and the absent member's charge is waived. Otherwise the admin adds the
+  substitute as a member, which creates that member's own charge, and waives
+  the absent member's.
 - Editing the roster after lock: adding a member creates their charge for
   that match; removing a member is a waiver and requires a reason. Both are
   audit-logged.
@@ -412,6 +415,10 @@ result is harder to hand over.
 - Pre-lock approval creates a confirmed guest entry when a spot is free and a
   queued one when the roster is full; post-lock approval is an override over
   capacity and requires a reason.
+- A substitute named after lock cannot enter as a guest: the name must have
+  been proposed before the roster locked and is then approved post-lock with a
+  reason, or the admin adds them as a member and waives the absent member's
+  charge.
 - Candidate decisions are pushed to the proposer under a new toggleable
   `guest_candidate` category with roster, waiting-list and rejected variants;
   the Monday `guest_phase` push now announces that approvals are open.
