@@ -14,9 +14,15 @@ it('provides default settings for Tuesday Football', () => {
     venue: 'Onim (אונים)',
     venueUrl: 'https://maps.app.goo.gl/WPPALMNQFfW3MX7L6',
     kickoffTime: '20:00',
-    queueWindowMinutes: 30,
+    queueWindowMinutes: 15,
     payboxUrl: '',
   })
+})
+
+it('lets a stored queue window override the default', async () => {
+  const admin = (await createMember(testDb, { name: 'Boss', role: 'admin' })).member
+  await updateSettings(testDb, admin.id, { queueWindowMinutes: 20 })
+  expect((await getSettings(testDb)).queueWindowMinutes).toBe(20)
 })
 
 it('rejects settings changes from non-admins', async () => {

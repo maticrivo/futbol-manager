@@ -23,7 +23,7 @@ it('returns the documented defaults', async () => {
     venue: 'Onim (אונים)',
     venueUrl: 'https://maps.app.goo.gl/WPPALMNQFfW3MX7L6',
     kickoffTime: '20:00',
-    queueWindowMinutes: 30,
+    queueWindowMinutes: 15,
     payboxUrl: '',
   })
 })
@@ -85,7 +85,7 @@ describe('settings management', () => {
       venue: 'Kraft Stadium',
       venueUrl: 'https://maps.app.goo.gl/WPPALMNQFfW3MX7L6',
       kickoffTime: '21:00',
-      queueWindowMinutes: 30,
+      queueWindowMinutes: 15,
       payboxUrl: '',
     })
 

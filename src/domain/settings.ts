@@ -21,7 +21,7 @@ export const DEFAULT_SETTINGS: Settings = {
   venue: 'Onim (אונים)',
   venueUrl: 'https://maps.app.goo.gl/WPPALMNQFfW3MX7L6',
   kickoffTime: '20:00',
-  queueWindowMinutes: 30,
+  queueWindowMinutes: 15,
   payboxUrl: '',
 }
 

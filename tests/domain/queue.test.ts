@@ -57,7 +57,7 @@ it('offers a freed spot to the oldest queued member, exclusively', async () => {
   expect(offer?.memberId).toBe(members[14].id)
   expect(offer?.status).toBe('offered')
   expect(offer?.offeredAt).toEqual(now)
-  expect(offer?.offerExpiresAt).toEqual(new Date(now.getTime() + 30 * 60_000))
+  expect(offer?.offerExpiresAt).toEqual(new Date(now.getTime() + 15 * 60_000))
   // A public signup cannot steal the reserved spot.
   const steal = await signup(testDb, { memberId: members[17].id, matchId: match.id, now })
   expect(steal).toEqual({ ok: false, code: 'FULL' })

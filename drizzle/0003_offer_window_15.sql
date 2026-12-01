@@ -1,0 +1,1 @@
+UPDATE "settings" SET "value" = '15' WHERE "key" = 'queueWindowMinutes' AND "value" = '30';
