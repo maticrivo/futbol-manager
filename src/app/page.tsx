@@ -44,6 +44,8 @@ export default async function Home() {
   ])
   const { match, phase, spotsLeft, roster, queue, queuePosition, myEntry, myQueueEntry, myOffer, guestOffers } = view
   const actions = answerActions(view)
+  const bagTakerId = view.bagDuty ? (view.bagDuty.actual ?? view.bagDuty.assigned).memberId : null
+  const bagBackupId = view.bagDuty?.backup?.memberId ?? null
 
   return (
     <main key={match.id} className="mx-auto w-full max-w-3xl space-y-4 px-4 py-8 pb-28 md:pb-8 text-start">
@@ -68,7 +70,7 @@ export default async function Home() {
           <AnswerActions actions={actions.filter(intent => intent !== 'join')} matchId={match.id} entryId={myEntry?.id} prefix="desktop" />
         </div>
       )}
-      <RosterList roster={roster} matchId={match.id} myEntryId={myEntry?.id ?? null} memberId={member.id} asAdmin={member.role === 'admin'} phase={phase} />
+      <RosterList roster={roster} matchId={match.id} myEntryId={myEntry?.id ?? null} memberId={member.id} asAdmin={member.role === 'admin'} phase={phase} takerMemberId={bagTakerId} backupMemberId={bagBackupId} />
       <QueuePanel
         match={match}
         phase={phase}

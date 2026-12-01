@@ -86,6 +86,7 @@ export default async function AdminMatchPage({ params }: { params: Promise<{ id:
     const charge = entry.memberId !== null ? chargeByMember.get(entry.memberId) : undefined
     return {
       entryId: entry.id,
+      memberId: entry.memberId,
       name: entry.kind === 'guest' ? (entry.guestName ?? '') : (entry.memberName ?? ''),
       hostName: entry.kind === 'guest' ? entry.hostName : null,
       kind: entry.kind,
@@ -130,6 +131,8 @@ export default async function AdminMatchPage({ params }: { params: Promise<{ id:
   const canRecordBag = bagDuty !== null || (now >= current.kickoffAt && current.status !== 'cancelled')
   const drawAt = resolveBagDrawAt(current, settings)
   const canDraw = bagDuty === null && !finished && now < current.kickoffAt
+  const bagTakerId = bagDuty ? (bagDuty.actual ?? bagDuty.assigned).memberId : null
+  const bagBackupId = bagDuty?.backup?.memberId ?? null
 
   return (
     <div className="space-y-6">
@@ -178,7 +181,7 @@ export default async function AdminMatchPage({ params }: { params: Promise<{ id:
         canOpenSignups={canOpenSignups}
       />
 
-      <AdminRoster matchId={current.id} rows={rosterRows} members={addableMembers} locked={locked} disabled={finished} />
+      <AdminRoster matchId={current.id} rows={rosterRows} members={addableMembers} locked={locked} disabled={finished} takerMemberId={bagTakerId} backupMemberId={bagBackupId} />
 
       <ResponsesPanel {...responses} showEmpty={phase === 'open' || phase === 'guest'} />
 

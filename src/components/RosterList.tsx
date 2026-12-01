@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server'
 import type { MatchPhase, MatchRosterEntry } from '@/domain/matchView'
+import { bagRoleOf } from '@/lib/bag-duty'
 import MatchActionForm from './MatchActionForm'
 import { Card } from '@/components/ui/Card'
 import { Badge } from '@/components/ui/Badge'
@@ -8,7 +9,7 @@ import { MemberName } from '@/components/ui/MemberName'
 import { Avatar } from '@/components/ui/Avatar'
 
 export default async function RosterList({
-  roster, matchId, myEntryId, memberId, asAdmin, phase,
+  roster, matchId, myEntryId, memberId, asAdmin, phase, takerMemberId, backupMemberId,
 }: {
   roster: MatchRosterEntry[]
   matchId: number
@@ -16,6 +17,8 @@ export default async function RosterList({
   memberId: string
   asAdmin: boolean
   phase: MatchPhase
+  takerMemberId: string | null
+  backupMemberId: string | null
 }) {
   const t = await getTranslations('match')
   const editable = phase !== 'locked' && phase !== 'played' && phase !== 'cancelled'
@@ -35,6 +38,7 @@ export default async function RosterList({
         <ul className="divide-y divide-line">
           {roster.map((entry, index) => {
             const isMe = entry.id === myEntryId
+            const role = entry.kind === 'member' ? bagRoleOf(entry.memberId, takerMemberId, backupMemberId) : null
             return (
               <li key={entry.id} className={`py-2.5 flex items-center justify-between gap-3 text-sm ${
                 isMe ? 'bg-primary-soft/50 -mx-4 px-4 rounded-[var(--radius-md)] font-medium text-primary' : 'text-ink'
@@ -58,6 +62,15 @@ export default async function RosterList({
                           ? t.rich('guestOf', { host: entry.hostName, bidi: chunks => <bdi>{chunks}</bdi> })
                           : t('guest')}
                       </span>
+                    )}
+                    {role && (
+                      <Icon
+                        name="backpack"
+                        size={16}
+                        role="img"
+                        aria-label={t(role === 'taker' ? 'bag.takerIcon' : 'bag.backupIcon')}
+                        className={`ms-2 inline-block align-middle ${role === 'taker' ? 'text-primary' : 'text-muted'}`}
+                      />
                     )}
                   </div>
                 </div>

@@ -130,7 +130,9 @@
       "assigned": "<name></name> se lleva el bolso esta semana.",
       "backup": "Suplente: <name></name>",
       "actual": "Lo llevó: <name></name>",
-      "noBackup": "—"
+      "noBackup": "—",
+      "takerIcon": "Se lleva el bolso",
+      "backupIcon": "Suplente"
     }
   },
   "queue": {

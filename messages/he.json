@@ -130,7 +130,9 @@
       "assigned": "<name></name> לוקח את התיק השבוע.",
       "backup": "גיבוי: <name></name>",
       "actual": "לקח בפועל: <name></name>",
-      "noBackup": "—"
+      "noBackup": "—",
+      "takerIcon": "לוקח את התיק",
+      "backupIcon": "גיבוי"
     }
   },
   "queue": {

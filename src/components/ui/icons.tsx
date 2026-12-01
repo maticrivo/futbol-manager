@@ -34,6 +34,7 @@ export type IconName =
   | 'wallet'
   | 'alert'
   | 'credit-card'
+  | 'backpack'
 
 interface IconProps extends React.SVGProps<SVGSVGElement> {
   name: IconName
@@ -279,6 +280,15 @@ export function Icon({ name, size = 20, className, ...props }: IconProps) {
           <circle cx="12" cy="12" r="10" />
           <line x1="12" y1="8" x2="12" y2="12" />
           <line x1="12" y1="16" x2="12.01" y2="16" />
+        </svg>
+      )
+    case 'backpack':
+      return (
+        <svg {...commonProps}>
+          <path d="M4 10a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8z" />
+          <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
+          <path d="M8 13h8" />
+          <path d="M8 20v-4h8v4" />
         </svg>
       )
     default:

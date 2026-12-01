@@ -13,6 +13,8 @@ import { Card } from '@/components/ui/Card'
 import { Field } from '@/components/ui/Field'
 import { Button } from '@/components/ui/Button'
 import { Badge } from '@/components/ui/Badge'
+import { Icon } from '@/components/ui/icons'
+import { bagRoleOf } from '@/lib/bag-duty'
 
 function ActionError({ code }: { code: string | null }) {
   const t = useTranslations()
@@ -25,6 +27,7 @@ function ActionError({ code }: { code: string | null }) {
 
 export type RosterRow = {
   entryId: number
+  memberId: string | null
   name: string
   hostName: string | null
   kind: 'member' | 'guest'
@@ -116,12 +119,14 @@ function RestoreCharge({ matchId, chargeId }: { matchId: number; chargeId: numbe
   )
 }
 
-export default function AdminRoster({ matchId, rows, members, locked, disabled }: {
+export default function AdminRoster({ matchId, rows, members, locked, disabled, takerMemberId, backupMemberId }: {
   matchId: number
   rows: RosterRow[]
   members: { id: string; name: string }[]
   locked: boolean
   disabled: boolean
+  takerMemberId: string | null
+  backupMemberId: string | null
 }) {
   const t = useTranslations()
 
@@ -136,7 +141,9 @@ export default function AdminRoster({ matchId, rows, members, locked, disabled }
         <p className="text-muted">{t('admin.match.roster.empty')}</p>
       ) : (
         <ul className="space-y-3">
-          {rows.map(row => (
+          {rows.map(row => {
+            const role = row.kind === 'member' ? bagRoleOf(row.memberId, takerMemberId, backupMemberId) : null
+            return (
             <li key={row.entryId} className="rounded-[var(--radius-md)] border border-line bg-surface p-4 space-y-3 shadow-subtle">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
@@ -150,6 +157,15 @@ export default function AdminRoster({ matchId, rows, members, locked, disabled }
                     <span className="text-xs text-muted">
                       {t('admin.match.roster.guestOfLabel')} <bdi>{row.hostName}</bdi>
                     </span>
+                  )}
+                  {role && (
+                    <Icon
+                      name="backpack"
+                      size={16}
+                      role="img"
+                      aria-label={t(role === 'taker' ? 'match.bag.takerIcon' : 'match.bag.backupIcon')}
+                      className={`inline-block align-middle ${role === 'taker' ? 'text-primary' : 'text-muted'}`}
+                    />
                   )}
                 </div>
                 <div className="flex flex-wrap items-center gap-3">
@@ -174,7 +190,8 @@ export default function AdminRoster({ matchId, rows, members, locked, disabled }
                 </div>
               )}
             </li>
-          ))}
+            )
+          })}
         </ul>
       )}
 

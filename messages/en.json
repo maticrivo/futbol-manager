@@ -130,7 +130,9 @@
       "assigned": "<name></name> takes the bag this week.",
       "backup": "Backup: <name></name>",
       "actual": "Took it: <name></name>",
-      "noBackup": "—"
+      "noBackup": "—",
+      "takerIcon": "Takes the bag",
+      "backupIcon": "Backup"
     }
   },
   "queue": {
