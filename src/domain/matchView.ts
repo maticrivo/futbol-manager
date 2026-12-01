@@ -2,6 +2,7 @@ import { and, eq, getTableColumns, inArray } from 'drizzle-orm'
 import { alias } from 'drizzle-orm/pg-core'
 import type { Db } from '@/db'
 import { bagDuties, entries, matches, users } from '@/db/schema'
+import { getBagHolder } from './bag'
 import type { Entry, EntryView } from './entries'
 import type { Match } from './matches'
 import { phaseAt, type MatchPhase } from './phase'
@@ -27,6 +28,7 @@ export type MatchView = {
   guestOffers: Entry[]
   myResponse: MatchResponse
   bagDuty: BagDutyView | null
+  bagHolder: BagPerson | null
 }
 
 const hosts = alias(users, 'hosts')
@@ -117,5 +119,6 @@ export async function getMatchView(
   return {
     match, phase: phaseAt(match, now), spotsLeft: Math.max(0, match.capacity - roster.length - pendingOffers),
     roster, queue, queuePosition, myEntry, myQueueEntry, myOffer, guestOffers, myResponse: responseOf(mine?.status ?? null), bagDuty,
+    bagHolder: await getBagHolder(db, { before: match.kickoffAt }),
   }
 }

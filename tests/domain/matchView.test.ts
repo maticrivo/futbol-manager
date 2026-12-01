@@ -206,3 +206,22 @@ it('reports my answer for the match', async () => {
   expect(await responseOf(people[1].id)).toBe('going')
   expect(await responseOf(people[2].id)).toBe('not_going')
 })
+
+it('exposes the previous week’s taker as the current bag holder', async () => {
+  const previous = await createMatchForDate(testDb, '2027-03-23')
+  const match = await createMatchForDate(testDb, '2027-03-30')
+  const { member: ana } = await createMember(testDb, { name: 'Ana' })
+  await testDb.insert(bagDuties).values({
+    matchId: previous.id, assignedMemberId: ana.id, assignedAt: previous.kickoffAt,
+  })
+
+  const view = await getMatchView(testDb, { matchId: match.id, memberId: ana.id, now: match.signupOpensAt })
+  expect(view.bagHolder).toEqual({ memberId: ana.id, name: 'Ana', nickname: null })
+})
+
+it('has no bag holder for the first match', async () => {
+  const match = await createMatchForDate(testDb, '2027-03-30')
+  const { member } = await createMember(testDb, { name: 'Ana' })
+  const view = await getMatchView(testDb, { matchId: match.id, memberId: member.id, now: match.signupOpensAt })
+  expect(view.bagHolder).toBeNull()
+})
