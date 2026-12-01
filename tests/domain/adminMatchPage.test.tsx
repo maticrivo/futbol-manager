@@ -137,3 +137,25 @@ it('offers a copyable roster message with the bag lines', async () => {
   expect(html).toContain('Currently has the bag: Caro')
   expect(html).toContain('https://admin.example/')
 })
+
+it('does not pass a stale holder once the match has started', async () => {
+  const previous = await createMatchForDate(testDb, '2027-03-23')
+  const match = await createMatchForDate(testDb, '2027-03-30')
+  const admin = (await createMember(testDb, { name: 'Boss', role: 'admin' })).member
+  const caro = (await createMember(testDb, { name: 'Caro' })).member
+  const ana = (await createMember(testDb, { name: 'Ana' })).member
+  await testDb.insert(bagDuties).values({
+    matchId: previous.id, assignedMemberId: caro.id, assignedAt: previous.kickoffAt,
+  })
+  await testDb.insert(bagDuties).values({
+    matchId: match.id, assignedMemberId: ana.id, actualMemberId: ana.id,
+    assignedAt: match.lockAt, recordedAt: match.kickoffAt,
+  })
+  vi.mocked(requireAdmin).mockResolvedValue(admin)
+  vi.setSystemTime(new Date('2027-03-30T18:00:00Z'))
+
+  const { default: AdminMatchPage } = await import('@/app/admin/matches/[id]/page')
+  const html = await renderHtml(await AdminMatchPage({ params: Promise.resolve({ id: String(match.id) }) }))
+  expect(bagFormProps?.holder).toBeNull()
+  expect(html).not.toContain('Currently has the bag')
+})

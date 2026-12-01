@@ -64,13 +64,18 @@ export default async function RosterList({
                       </span>
                     )}
                     {role && (
-                      <Icon
-                        name="backpack"
-                        size={16}
-                        role="img"
-                        aria-label={t(role === 'taker' ? 'bag.takerIcon' : 'bag.backupIcon')}
-                        className={`ms-2 inline-block align-middle ${role === 'taker' ? 'text-primary' : 'text-muted'}`}
-                      />
+                      <span title={t(role === 'taker' ? 'bag.takerIcon' : 'bag.backupIcon')} className="ms-2 inline-flex items-center gap-1 align-middle">
+                        <Icon
+                          name="backpack"
+                          size={16}
+                          role="img"
+                          aria-label={t(role === 'taker' ? 'bag.takerIcon' : 'bag.backupIcon')}
+                          className={role === 'taker' ? 'text-primary' : 'text-muted'}
+                        />
+                        {role === 'backup' && (
+                          <span className="text-xs text-muted">{t('bag.backupIcon')}</span>
+                        )}
+                      </span>
                     )}
                   </div>
                 </div>

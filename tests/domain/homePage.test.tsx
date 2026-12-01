@@ -129,3 +129,41 @@ it('shows who currently has the bag from the previous match, even before the dra
   })
   expect(await render(viewer)).toContain('bag.holder')
 })
+
+it('marks the bag taker and the backup in the roster', async () => {
+  const match = await createMatchForDate(testDb, '2027-03-30')
+  const viewer = (await createMember(testDb, { name: 'Viewer' })).member
+  const ana = (await createMember(testDb, { name: 'Ana' })).member
+  const beto = (await createMember(testDb, { name: 'Beto' })).member
+  await testDb.insert(entries).values([
+    { matchId: match.id, memberId: ana.id, kind: 'member', status: 'confirmed' },
+    { matchId: match.id, memberId: beto.id, kind: 'member', status: 'confirmed' },
+  ])
+  await testDb.insert(bagDuties).values({
+    matchId: match.id, assignedMemberId: ana.id, backupMemberId: beto.id, assignedAt: match.lockAt,
+  })
+
+  const html = await render(viewer)
+  expect(html).toContain('title="bag.takerIcon"')
+  expect(html).toContain('>bag.backupIcon<')
+})
+
+it('hides the stale holder once the match has started', async () => {
+  const previous = await createMatchForDate(testDb, '2027-03-23')
+  const match = await createMatchForDate(testDb, '2027-03-30')
+  const viewer = (await createMember(testDb, { name: 'Viewer' })).member
+  const caro = (await createMember(testDb, { name: 'Caro' })).member
+  const ana = (await createMember(testDb, { name: 'Ana' })).member
+  await testDb.insert(bagDuties).values({
+    matchId: previous.id, assignedMemberId: caro.id, assignedAt: previous.kickoffAt,
+  })
+  await testDb.insert(bagDuties).values({
+    matchId: match.id, assignedMemberId: ana.id, actualMemberId: ana.id,
+    assignedAt: match.lockAt, recordedAt: match.kickoffAt,
+  })
+  vi.setSystemTime(new Date('2027-03-30T18:00:00Z'))
+
+  const html = await render(viewer)
+  expect(html).not.toContain('bag.holder')
+  expect(html).toContain('bag.actual')
+})

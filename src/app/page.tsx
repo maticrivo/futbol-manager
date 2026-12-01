@@ -46,11 +46,14 @@ export default async function Home() {
   const actions = answerActions(view)
   const bagTakerId = view.bagDuty ? (view.bagDuty.actual ?? view.bagDuty.assigned).memberId : null
   const bagBackupId = view.bagDuty?.backup?.memberId ?? null
+  // The holder line answers "who must bring it to this match"; after kickoff the
+  // match's own taker (recorded or assigned) is the answer, so avoid contradicting it.
+  const bagHolder = now < match.kickoffAt ? view.bagHolder : null
 
   return (
     <main key={match.id} className="mx-auto w-full max-w-3xl space-y-4 px-4 py-8 pb-28 md:pb-8 text-start">
       <MatchCard match={match} phase={phase} spotsLeft={spotsLeft} response={responseChip(view)} />
-      {(view.bagDuty || view.bagHolder) && <BagDutyPanel duty={view.bagDuty} holder={view.bagHolder} />}
+      {(view.bagDuty || bagHolder) && <BagDutyPanel duty={view.bagDuty} holder={bagHolder} />}
       {phase !== 'played' && phase !== 'cancelled' && (
         <Countdown
           renderedAt={now.toISOString()}

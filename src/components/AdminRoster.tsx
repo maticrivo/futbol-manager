@@ -159,13 +159,18 @@ export default function AdminRoster({ matchId, rows, members, locked, disabled, 
                     </span>
                   )}
                   {role && (
-                    <Icon
-                      name="backpack"
-                      size={16}
-                      role="img"
-                      aria-label={t(role === 'taker' ? 'match.bag.takerIcon' : 'match.bag.backupIcon')}
-                      className={`inline-block align-middle ${role === 'taker' ? 'text-primary' : 'text-muted'}`}
-                    />
+                    <span title={t(role === 'taker' ? 'match.bag.takerIcon' : 'match.bag.backupIcon')} className="inline-flex items-center gap-1 align-middle">
+                      <Icon
+                        name="backpack"
+                        size={16}
+                        role="img"
+                        aria-label={t(role === 'taker' ? 'match.bag.takerIcon' : 'match.bag.backupIcon')}
+                        className={role === 'taker' ? 'text-primary' : 'text-muted'}
+                      />
+                      {role === 'backup' && (
+                        <span className="text-xs text-muted">{t('match.bag.backupIcon')}</span>
+                      )}
+                    </span>
                   )}
                 </div>
                 <div className="flex flex-wrap items-center gap-3">

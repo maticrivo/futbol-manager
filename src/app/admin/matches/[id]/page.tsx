@@ -74,6 +74,9 @@ export default async function AdminMatchPage({ params }: { params: Promise<{ id:
   })
 
   const bagTaker = bagDuty ? (bagDuty.actual ?? bagDuty.assigned) : null
+  // Before kickoff the holder must bring it to this match; afterwards the match's
+  // own taker is the answer, so the older holder line would contradict it.
+  const holderForThisMatch = now < current.kickoffAt ? view.bagHolder : null
   const display = (person: { name: string | null; nickname: string | null }) =>
     person.nickname?.trim() || person.name || ''
   const rosterCopy = buildRosterMessage(locale, {
@@ -85,7 +88,7 @@ export default async function AdminMatchPage({ params }: { params: Promise<{ id:
     })),
     taker: bagTaker ? display(bagTaker) : null,
     backup: bagDuty?.backup ? display(bagDuty.backup) : null,
-    holder: view.bagHolder ? display(view.bagHolder) : null,
+    holder: holderForThisMatch ? display(holderForThisMatch) : null,
     url: `${origin}/`,
   })
 
@@ -211,13 +214,13 @@ export default async function AdminMatchPage({ params }: { params: Promise<{ id:
 
       <AttendanceList matchId={current.id} attendees={attendees} disabled={current.status === 'cancelled'} />
 
-      {(canRecordBag || canDraw || view.bagHolder !== null) && (
+      {(canRecordBag || canDraw || holderForThisMatch !== null) && (
         <BagDutyForm
           matchId={current.id}
           assigned={bagDuty?.assigned ?? null}
           backup={bagDuty?.backup ?? null}
           actual={bagDuty?.actual ?? null}
-          holder={view.bagHolder}
+          holder={holderForThisMatch}
           members={bagTakerOptions(
             roster.filter(e => e.kind === 'member' && e.memberId).map(e => ({ id: e.memberId!, name: e.memberName ?? '' })),
             bagDuty?.actual ?? null,
