@@ -103,6 +103,26 @@ export const entries = pgTable('entries', {
   index('entries_match_id_status_idx').on(table.matchId, table.status),
 ])
 
+export const guestCandidateStatusEnum = pgEnum('guest_candidate_status',
+  ['pending', 'approved', 'rejected', 'withdrawn'])
+
+export const guestCandidates = pgTable('guest_candidates', {
+  id: integer('id').generatedAlwaysAsIdentity().primaryKey(),
+  matchId: integer('match_id').notNull().references(() => matches.id),
+  proposerMemberId: text('proposer_member_id').notNull().references(() => users.id),
+  guestName: varchar('guest_name', { length: 120 }).notNull(),
+  status: guestCandidateStatusEnum('status').default('pending').notNull(),
+  entryId: integer('entry_id').references(() => entries.id),
+  decidedBy: text('decided_by').references(() => users.id),
+  decidedAt: timestamp('decided_at', { withTimezone: true, precision: 3, mode: 'date' }),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+}, (table) => [
+  unique('guest_candidates_entry_id_unique').on(table.entryId),
+  index('guest_candidates_match_id_status_idx').on(table.matchId, table.status),
+  index('guest_candidates_proposer_match_idx').on(table.proposerMemberId, table.matchId),
+])
+
 export const bagDuties = pgTable('bag_duties', {
   id: integer('id').generatedAlwaysAsIdentity().primaryKey(),
   matchId: integer('match_id').notNull().references(() => matches.id, { onDelete: 'cascade' }),

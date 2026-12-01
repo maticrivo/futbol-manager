@@ -17,6 +17,7 @@ const tables = [
   'expenses',
   'charges',
   'bag_duties',
+  'guest_candidates',
   'entries',
   'matches',
   'session',
