@@ -8,6 +8,7 @@ import {
   buildNotification,
   deletePushSubscription,
   notifyBagDuty,
+  notifyGuestCandidateDecision,
   notifyLiveOffers,
   notifyOffer,
   processDueNotifications,
@@ -15,6 +16,7 @@ import {
   sendMemberNotification,
   sendWebPush,
 } from '@/domain/notifications'
+import { proposeGuestCandidate } from '@/domain/guestCandidates'
 import { clearDecline, decline, signup, withdraw } from '@/domain/entries'
 import { expireOffers, joinQueue } from '@/domain/queue'
 import { testDb, resetDb } from '../db'
@@ -583,4 +585,47 @@ it('notifies confirmed members once about the bag duty', async () => {
 it('renders the backup-less copy without a dangling backup', () => {
   const payload = buildNotification('bag_duty', 'es', { name: 'Ana', backup: '—', url: '/' })
   expect(payload.body).toBe('Ana se lleva el bolso. Suplente: —.')
+})
+
+async function candidateFixture() {
+  const match = await createMatchForDate(testDb, '2027-03-30')
+  const { member: proposer } = await createMember(testDb, { name: 'Ana' })
+  await savePushSubscription(testDb, {
+    memberId: proposer.id, endpoint: `https://push/${proposer.id}`, p256dh: 'k', auth: 'a',
+  })
+  const proposed = await proposeGuestCandidate(testDb, {
+    proposerMemberId: proposer.id, matchId: match.id, name: 'Dani',
+    now: new Date('2027-03-26T06:00:00Z'),
+  })
+  if (!proposed.ok) throw new Error(proposed.code)
+  return { candidate: proposed.value, proposer }
+}
+
+it('sends one decision push per outcome and dedupes retries', async () => {
+  const { candidate, proposer } = await candidateFixture()
+  const transport = transportOk()
+
+  expect(await notifyGuestCandidateDecision(testDb, { candidate, entryStatus: 'confirmed', transport, now })).toBe(true)
+  expect(await notifyGuestCandidateDecision(testDb, { candidate, entryStatus: 'confirmed', transport, now })).toBe(false)
+  expect(transport).toHaveBeenCalledTimes(1)
+  expect(await testDb.select().from(notificationLog)).toMatchObject([
+    { memberId: proposer.id, eventKey: `guest_candidate:${candidate.id}:approved` },
+  ])
+})
+
+it('uses the queued and rejected event keys', async () => {
+  const { candidate } = await candidateFixture()
+  const transport = transportOk()
+  await notifyGuestCandidateDecision(testDb, { candidate, entryStatus: 'queued', transport, now })
+  await notifyGuestCandidateDecision(testDb, { candidate, entryStatus: null, transport, now })
+  expect((await testDb.select().from(notificationLog)).map(r => r.eventKey)).toEqual([
+    `guest_candidate:${candidate.id}:queued`,
+    `guest_candidate:${candidate.id}:rejected`,
+  ])
+})
+
+it('builds the approved copy with the guest name and date', () => {
+  expect(buildNotification('guest_candidate_approved', 'en', {
+    name: 'Dani', matchDate: '2027-03-30', url: '/',
+  })).toEqual({ title: 'Guest approved', body: 'Dani was approved for the match on 2027-03-30.', url: '/' })
 })

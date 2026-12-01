@@ -1,10 +1,10 @@
 import { beforeEach, expect, it } from 'vitest'
 import { eq } from 'drizzle-orm'
-import { testDb, resetDb } from '../db'
+import { testDb, resetDb, insertGuest } from '../db'
 import { bagDuties, matches } from '@/db/schema'
 import { createMatchForDate } from '@/domain/matches'
 import { createMember } from '@/domain/members'
-import { addGuest, decline, signup, withdraw } from '@/domain/entries'
+import { decline, signup, withdraw } from '@/domain/entries'
 import { joinQueue } from '@/domain/queue'
 import { getMatchView } from '@/domain/matchView'
 
@@ -43,8 +43,7 @@ it('lists the guest and host names without treating the guest as the host’s ow
   const match = await createMatchForDate(testDb, '2027-03-30')
   const { member } = await createMember(testDb, { name: 'Ana' })
   const now = match.guestPhaseAt
-  const result = await addGuest(testDb, { hostMemberId: member.id, matchId: match.id, name: 'Noa', now })
-  expect(result.ok).toBe(true)
+  await insertGuest(testDb, { hostMemberId: member.id, matchId: match.id, name: 'Noa', now })
 
   const view = await getMatchView(testDb, { matchId: match.id, memberId: member.id, now })
   expect(view.myEntry).toBeNull()
@@ -62,18 +61,17 @@ it('lists a queued guest and shows its offer to the host', async () => {
     players.push(signed.value)
   }
   const { member: host } = await createMember(testDb, { name: 'Ana' })
-  const guest = await addGuest(testDb, { hostMemberId: host.id, matchId: match.id, name: 'Noa', now: match.guestPhaseAt })
-  if (!guest.ok) throw new Error(guest.code)
+  const guest = await insertGuest(testDb, { hostMemberId: host.id, matchId: match.id, name: 'Noa', now: match.guestPhaseAt })
 
   const queued = await getMatchView(testDb, { matchId: match.id, memberId: host.id, now: match.guestPhaseAt })
-  expect(queued.queue).toMatchObject([{ id: guest.value.id, kind: 'guest', guestName: 'Noa', status: 'queued' }])
+  expect(queued.queue).toMatchObject([{ id: guest.id, kind: 'guest', guestName: 'Noa', status: 'queued' }])
   expect(queued.myQueueEntry).toBeNull()
   expect(queued.guestOffers).toEqual([])
 
   const first = players[0]
   expect((await withdraw(testDb, { entryId: first.id, actorMemberId: first.memberId!, now: match.guestPhaseAt })).ok).toBe(true)
   const offered = await getMatchView(testDb, { matchId: match.id, memberId: host.id, now: match.guestPhaseAt })
-  expect(offered.guestOffers).toMatchObject([{ id: guest.value.id, kind: 'guest', guestName: 'Noa', status: 'offered' }])
+  expect(offered.guestOffers).toMatchObject([{ id: guest.id, kind: 'guest', guestName: 'Noa', status: 'offered' }])
   expect(offered.myOffer).toBeNull()
 })
 

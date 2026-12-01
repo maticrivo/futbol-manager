@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { prerender } from 'react-dom/static'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { bagDuties, entries, matches } from '@/db/schema'
+import { bagDuties, entries, guestCandidates, matches } from '@/db/schema'
 import { eq } from 'drizzle-orm'
 import { createMatchForDate } from '@/domain/matches'
 import { createMember } from '@/domain/members'
@@ -45,6 +45,14 @@ vi.doMock('@/components/BagDutyForm', () => ({
   },
 }))
 
+let candidateProps: Record<string, unknown> | null = null
+vi.doMock('@/components/AdminGuestCandidates', () => ({
+  default: (props: Record<string, unknown>) => {
+    candidateProps = props
+    return null
+  },
+}))
+
 // The page has async server components, which the synchronous renderer cannot wait for.
 async function renderHtml(node: ReactNode) {
   const { prelude } = await prerender(node)
@@ -57,6 +65,7 @@ beforeEach(async () => {
   await resetDb()
   vi.clearAllMocks()
   bagFormProps = null
+  candidateProps = null
   editFormProps = null
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(open)
@@ -76,6 +85,36 @@ it('hints the global bag draw time even when the match has an override', async (
 
   const globalDefault = formatMatchDate(new Date(match.kickoffAt.getTime() - 60 * 60_000), 'en')
   expect(editFormProps?.bagDrawHint).toBe(globalDefault)
+})
+
+it('passes every candidate and gates decisions by phase', async () => {
+  const match = await createMatchForDate(testDb, '2027-03-30')
+  const admin = (await createMember(testDb, { name: 'Boss', role: 'admin' })).member
+  const { member: ana } = await createMember(testDb, { name: 'Ana' })
+  const { member: ben } = await createMember(testDb, { name: 'Ben' })
+  await testDb.insert(guestCandidates).values([
+    { matchId: match.id, proposerMemberId: ana.id, guestName: 'Dani' },
+    { matchId: match.id, proposerMemberId: ben.id, guestName: 'Eli' },
+  ])
+  vi.mocked(requireAdmin).mockResolvedValue(admin)
+  const { default: AdminMatchPage } = await import('@/app/admin/matches/[id]/page')
+  const renderPage = async () => renderHtml(await AdminMatchPage({
+    params: Promise.resolve({ id: String(match.id) }),
+  }))
+
+  vi.setSystemTime(open)
+  await renderPage()
+  expect(candidateProps).toMatchObject({ approvalsOpen: false, locked: false })
+  expect((candidateProps?.rows as { guestName: string }[]).map(r => r.guestName))
+    .toEqual(['Dani', 'Eli'])
+
+  vi.setSystemTime(new Date('2027-03-29T11:00:00Z'))
+  await renderPage()
+  expect(candidateProps).toMatchObject({ approvalsOpen: true, locked: false })
+
+  vi.setSystemTime(new Date('2027-03-30T12:00:00Z'))
+  await renderPage()
+  expect(candidateProps).toMatchObject({ locked: true })
 })
 
 it('lists who is not going and who has not answered', async () => {

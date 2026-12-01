@@ -21,8 +21,9 @@ paid, and what the month adds up to.
 
 ## Users
 
-- **Members** — currently 19. Sign up, join the queue, add guests after the
-  guest phase opens, see their own bill and payment history.
+- **Members** — currently 19. Sign up, join the queue, propose guest candidates
+  from signup open and see whether each was approved, see their own bill and
+  payment history.
 - **Guests** — no accounts. A guest is a named entry attached to the member
   who brings them. That member is responsible for the guest's ₪35 on the
   night.
@@ -35,7 +36,7 @@ paid, and what the month adds up to.
 | Time | What happens |
 |------|--------------|
 | Friday 09:00 | Signup opens for members. Push (and WhatsApp text prepared) "signup is open". 14 spots, first come first served. |
-| Monday 14:00 | If spots remain, the guest phase opens. Members can still sign up, and any member can add named guests. |
+| Monday 14:00 | Guest approvals open. Members can still sign up; admins can now act on the guest candidates members proposed since Friday — approving a guest onto a free spot or into the queue, or rejecting them. |
 | Tuesday 12:30 | Push "roster locks at 14:00". |
 | Tuesday 14:00 | Roster locks. Each member on it is charged ₪35. Queue and pending offers dissolve. |
 | Tuesday evening | Match. Admin marks attendance and guest payments afterwards. |
@@ -59,17 +60,36 @@ one locks; an admin can edit it or cancel a week (holiday).
 - Every member can see who said No voy and, while signups are open, who has
   not answered yet.
 - After Monday 14:00, freed spots still go to the queue first; only when the
-  queue is empty does a spot open publicly to members and guests.
+  queue is empty can an approved guest take a free spot.
 - Before Monday 14:00, a queue-empty freed spot returns to the members-only
   pool; guests cannot fill it.
-- Guests may only be added from Monday 14:00 onwards. One member may add
-  several guests if spots remain.
-- The guest phase is a derived condition (`now >= guest_phase_at`), not a
-  stored opened flag. Having no free spot simply means no guest can be added
-  until one frees; a spot freed before lock can then go to a guest once the
-  queue is empty.
-- A member can remove their own guest until lock; the spot then follows the
-  normal queue path, exactly as if the guest had withdrawn.
+- Guest candidates, not direct guest adds. From Friday 09:00 any active member
+  can propose a named guest for the match. A candidate is a proposal, not an
+  entry: it never takes a spot, never appears on the roster or the queue, and
+  never enters on its own.
+- Proposals are private. A member sees only their own candidates; admins see
+  all of them in arrival order, which is a reference, not a rule.
+- Only an admin approves or rejects. Rejection is available as soon as a
+  candidate exists; approval waits until Monday 14:00 (`guestPhaseAt`).
+- Approval with a free spot creates a confirmed guest entry; with the roster
+  full, the guest is approved into the queue and the normal offer/claim flow
+  applies. Before lock, approval never overfills the roster.
+- After lock, approval is an admin override: it creates a confirmed entry over
+  capacity and requires a reason, matching other post-lock roster edits.
+  Pending candidates stay actionable until the match is played or cancelled.
+- A proposer can withdraw a pending candidate until the match is played or
+  cancelled. Withdrawal after lock is harmless because the candidate holds no
+  spot; row locks settle races with an admin decision.
+- An approved guest is a normal guest. The proposer is the host, can remove
+  that guest until lock, and the spot then follows the normal queue path,
+  exactly as if the guest had withdrawn.
+- The guest phase stays a derived condition (`now >= guest_phase_at`), not a
+  stored opened flag. It now gates approvals rather than adds. Having no free
+  spot means an approved guest goes to the queue until one frees.
+- Admins have no on-behalf proposal form and no direct add path. When someone
+  sends a guest name directly, the admin asks that member to propose it in the
+  app; an admin bringing a guest uses the normal member form as proposer and
+  host.
 - After lock, the roster cannot change through the normal flow. An admin can
   edit it, and every edit is logged.
 
@@ -92,9 +112,12 @@ one locks; an admin can edit it or cancel a week (holiday).
 - Each charge stores its own amount and billing month at creation. Later
   changes to the match's cost or date never restate an existing charge.
 - An admin can waive a charge with a required reason. The main case: the
-  member found a substitute in time. The substitute is added as the guest
-  of a member (normally the absent member), pays on the night, and the
-  absent member's charge is waived.
+  member found a substitute in time. Guests enter only through the candidate
+  flow, so the substitute must have been proposed before the roster locked and
+  is then approved post-lock with a reason; the substitute pays on the night
+  and the absent member's charge is waived. Otherwise the admin adds the
+  substitute as a member, which creates that member's own charge, and waives
+  the absent member's.
 - Editing the roster after lock: adding a member creates their charge for
   that match; removing a member is a waiver and requires a reason. Both are
   audit-logged.
@@ -179,7 +202,10 @@ never enables it.
 Categories, each toggleable per member:
 
 - Signup opened (Friday 09:00), to members who have not answered
-- Guest phase opened (Monday 14:00), to everyone
+- Guest approvals opened (Monday 14:00), to everyone: admins can now approve
+  the guest candidates proposed since Friday
+- Guest candidate decision (on approval onto the roster, onto the waiting
+  list, or rejection), to the proposer
 - Lock reminder (Tuesday 12:30), to members who have not answered
 - Queue offer (immediate, actionable)
 - Bill ready (1st of the month)
@@ -267,6 +293,10 @@ result is harder to hand over.
 - `entries` — match_id, kind (member/guest), member_id or guest_name +
   host_member_id, status (confirmed/queued/offered/withdrawn/expired/
   removed/declined), created_at, offered_at, offer_expires_at
+- `guest_candidates` — match_id, proposer_member_id, guest_name, status
+  (pending/approved/rejected/withdrawn), entry_id (set on approval),
+  decided_by, decided_at, created_at (arrival order); unique entry_id, so an
+  approval creates at most one guest entry
 - `charges` — match_id, member_id, amount, billing_month, status
   (charged/waived), waived_by, waive_reason, unique (match_id, member_id)
 - `payments` — member_id, amount, paid_at, method, recorded_by, note
@@ -375,7 +405,25 @@ result is harder to hand over.
   view is live, not a snapshot.
 - Members can remove their own guests before lock; the spot re-enters the
   queue path.
-- Guests may be added by any member, not only the host member of a spot.
+- Guests enter only through an admin approval of a member's candidate. The
+  direct add-guest path is removed, and there is no admin on-behalf proposal
+  form: an admin bringing a guest proposes it themselves.
+- Candidates are per match and can be proposed from `signupOpensAt`; withdrawal
+  stays available after lock while the candidate is pending.
+- Rejection is allowed from proposal time; only approval waits for
+  `guestPhaseAt`.
+- Pre-lock approval creates a confirmed guest entry when a spot is free and a
+  queued one when the roster is full; post-lock approval is an override over
+  capacity and requires a reason.
+- A substitute named after lock cannot enter as a guest: the name must have
+  been proposed before the roster locked and is then approved post-lock with a
+  reason, or the admin adds them as a member and waives the absent member's
+  charge.
+- Candidate decisions are pushed to the proposer under a new toggleable
+  `guest_candidate` category with roster, waiting-list and rejected variants;
+  the Monday `guest_phase` push now announces that approvals are open.
+- Decisions are statuses, never deletions: admins keep the full record, and
+  deleting a match removes its candidates along with its other data.
 - Pot card with manually entered monthly field rent.
 - WhatsApp copy action included as a push fallback.
 - The app is one group only; no multi-tenancy.

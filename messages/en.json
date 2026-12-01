@@ -81,7 +81,7 @@
     "phase": {
       "before": "Sign-ups not open yet",
       "open": "Sign-ups open",
-      "guest": "Guest sign-ups open",
+      "guest": "Guest approvals open",
       "locked": "Roster locked",
       "played": "Match played",
       "cancelled": "Match cancelled"
@@ -101,15 +101,27 @@
     "withdraw": "Withdraw",
     "decline": "Not going",
     "notSure": "Not sure yet",
-    "guests": "Guests",
-    "guestWaitlistHint": "The match is full, so new guests join the waiting list.",
-    "guestName": "Guest name",
-    "guestNamePlaceholder": "Guest full name",
-    "addGuest": "Add guest",
     "removeGuest": "Remove guest",
+    "candidates": {
+      "title": "Guest candidates",
+      "hint": "Propose a guest. An admin reviews every candidate before they join.",
+      "name": "Guest name",
+      "namePlaceholder": "Guest full name",
+      "propose": "Propose guest",
+      "withdraw": "Withdraw proposal",
+      "empty": "You have not proposed any guests yet.",
+      "status": {
+        "pending": "Waiting for approval",
+        "approved": "Approved",
+        "onRoster": "On the roster",
+        "onWaitlist": "On the waiting list",
+        "rejected": "Not approved",
+        "withdrawn": "Withdrawn"
+      }
+    },
     "countdown": {
       "signup": "Sign-ups open in",
-      "guest": "Guest sign-ups open in",
+      "guest": "Guest approvals open in",
       "lock": "Roster locks in",
       "kickoff": "Kickoff in",
       "units": {
@@ -180,12 +192,13 @@
     "saved": "Settings saved.",
     "categories": {
       "signup_open": "Sign-ups open",
-      "guest_phase": "Guest sign-ups open",
+      "guest_phase": "Guest approvals open",
       "lock_reminder": "Roster lock reminder",
       "queue_offer": "Waiting-list offer",
       "bill_ready": "Monthly bill ready",
       "payment_reminder": "Payment reminder",
-      "bag_duty": "Bag duty"
+      "bag_duty": "Bag duty",
+      "guest_candidate": "Guest candidate decisions"
     },
     "push": {
       "title": "Push notifications",
@@ -346,7 +359,7 @@
         "costShekels": "Cost per player (₪)",
         "capacity": "Capacity",
         "signupOpensAt": "Sign-ups open",
-        "guestPhaseAt": "Guest sign-ups open",
+        "guestPhaseAt": "Guest approvals open",
         "lockAt": "Roster lock",
         "bagDrawAt": "Bag draw (override)",
         "bagDrawAtHint": "Leave empty to use the global rule — currently {time} for this match. Never runs before the roster locks.",
@@ -374,6 +387,24 @@
         "waived": "Waived",
         "guestOfLabel": "Guest of",
         "finished": "The roster can no longer be changed for a played or cancelled match."
+      },
+      "candidates": {
+        "title": "Guest candidates",
+        "empty": "No one has proposed a guest yet.",
+        "proposer": "Proposed by",
+        "proposedAt": "Proposed",
+        "decidedAt": "Decided",
+        "approve": "Approve",
+        "reject": "Reject",
+        "reason": "Reason",
+        "approvalsOpen": "Approvals open {time}.",
+        "waitlistHint": "No spots left — approving adds the guest to the waiting list.",
+        "status": {
+          "pending": "Waiting for approval",
+          "approved": "Approved",
+          "rejected": "Not approved",
+          "withdrawn": "Withdrawn"
+        }
       },
       "attendance": {
         "title": "Attendance",
@@ -436,7 +467,7 @@
     "FULL": "The match is full.",
     "MATCH_LOCKED": "The match is locked.",
     "ALREADY_SIGNED_UP": "You’ve already signed up.",
-    "GUEST_PHASE_CLOSED": "Guest sign-ups aren’t open.",
+    "GUEST_PHASE_CLOSED": "Guest approvals aren’t open yet — they open at the guest phase.",
     "FORBIDDEN": "You don’t have permission to do that.",
     "INVALID_REASON": "Enter a valid reason.",
     "INVALID_SETTING": "That value isn’t valid.",
@@ -481,6 +512,7 @@
     "NOT_PENDING": "Only pending members can be linked.",
     "TARGET_NOT_ACTIVE": "Choose an active member.",
     "SAME_MEMBER": "Choose a different member.",
-    "NOT_DECLINED": "Your answer is no longer “Not going”."
+    "NOT_DECLINED": "Your answer is no longer “Not going”.",
+    "CANDIDATE_NOT_PENDING": "This candidate has already been decided."
   }
 }

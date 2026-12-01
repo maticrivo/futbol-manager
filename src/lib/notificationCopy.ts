@@ -5,9 +5,9 @@ export const notificationCopy = {
     es: { title: 'Inscripciones abiertas', body: 'Anotate al partido del {{date}}. {{venue}}' },
   },
   guest_phase: {
-    he: { title: 'ההרשמה לאורחים פתוחה', body: 'אפשר להוסיף אורחים למשחק ב־{{date}}.' },
-    en: { title: 'Guest sign-up is open', body: 'You can now add guests for the match on {{date}}.' },
-    es: { title: 'Ya podés agregar invitados', body: 'Agregá invitados al partido del {{date}}.' },
+    he: { title: 'אפשר לאשר אורחים', body: 'מנהלים יכולים לאשר מועמדים לאורחים למשחק ב־{{date}}.' },
+    en: { title: 'Guest approvals are open', body: 'Admins can now approve guest candidates for the match on {{date}}.' },
+    es: { title: 'Ya se pueden aprobar invitados', body: 'Los admins ya pueden aprobar candidatos a invitado para el partido del {{date}}.' },
   },
   lock_reminder: {
     he: { title: 'מגיעים למשחק?', body: 'ההרשמה למשחק ב־{{date}} נסגרת בקרוב. עדכנו אם אתם מגיעים.' },
@@ -38,6 +38,21 @@ export const notificationCopy = {
     he: { title: 'התיק השבוע', body: '{{name}} לוקח את התיק. גיבוי: {{backup}}.' },
     en: { title: 'The bag this week', body: '{{name}} takes the bag. Backup: {{backup}}.' },
     es: { title: 'El bolso de esta semana', body: '{{name}} se lleva el bolso. Suplente: {{backup}}.' },
+  },
+  guest_candidate_approved: {
+    he: { title: 'האורח אושר', body: '{{name}} אושר למשחק ב־{{date}}.' },
+    en: { title: 'Guest approved', body: '{{name}} was approved for the match on {{date}}.' },
+    es: { title: 'Invitado aprobado', body: '{{name}} fue aprobado para el partido del {{date}}.' },
+  },
+  guest_candidate_queued: {
+    he: { title: 'האורח אושר — רשימת המתנה', body: '{{name}} אושר למשחק ב־{{date}} והצטרף לרשימת ההמתנה.' },
+    en: { title: 'Guest approved — waiting list', body: '{{name}} was approved for the match on {{date}} and joined the waiting list.' },
+    es: { title: 'Invitado aprobado — lista de espera', body: '{{name}} fue aprobado para el partido del {{date}} y entró a la lista de espera.' },
+  },
+  guest_candidate_rejected: {
+    he: { title: 'האורח לא אושר', body: '{{name}} לא אושר למשחק ב־{{date}}.' },
+    en: { title: 'Guest not approved', body: '{{name}} was not approved for the match on {{date}}.' },
+    es: { title: 'Invitado no aprobado', body: '{{name}} no fue aprobado para el partido del {{date}}.' },
   },
 }
 

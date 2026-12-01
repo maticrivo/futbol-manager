@@ -8,6 +8,7 @@ import { err, ok, type Result } from '@/lib/result'
 import { billingMonthOf, TZ } from '@/lib/time'
 import type { BagDuty } from './bag'
 import type { Entry } from './entries'
+import type { GuestCandidate } from './guestCandidates'
 import type { Match } from './matches'
 import { answeredMemberIds } from './responses'
 
@@ -23,6 +24,7 @@ const CATEGORY_DEFAULTS = {
   bill_ready: true,
   payment_reminder: true,
   bag_duty: true,
+  guest_candidate: true,
 } satisfies Record<NotificationCategory, true>
 
 export const NOTIFICATION_CATEGORIES = Object.keys(CATEGORY_DEFAULTS) as NotificationCategory[]
@@ -222,13 +224,53 @@ export async function notifyLiveOffers(
   return sent
 }
 
+type GuestCandidateOutcome = 'approved' | 'queued' | 'rejected'
+
+export async function notifyGuestCandidateDecision(
+  db: Db,
+  { candidate, entryStatus, transport, now }: {
+    candidate: GuestCandidate
+    entryStatus: Entry['status'] | null
+    transport: PushTransport
+    now: Date
+  },
+): Promise<boolean> {
+  const outcome: GuestCandidateOutcome = entryStatus === null
+    ? 'rejected'
+    : entryStatus === 'queued' ? 'queued' : 'approved'
+
+  const [proposer] = await db.select({ locale: users.locale }).from(users)
+    .where(eq(users.id, candidate.proposerMemberId))
+  const [match] = await db.select({ matchDate: matches.matchDate }).from(matches)
+    .where(eq(matches.id, candidate.matchId))
+  if (!proposer || !match) return false
+
+  const payload = buildNotification(`guest_candidate_${outcome}`, proposer.locale, {
+    name: candidate.guestName, matchDate: match.matchDate, url: '/',
+  })
+  return sendMemberNotification(db, {
+    memberId: candidate.proposerMemberId,
+    category: 'guest_candidate',
+    eventKey: `guest_candidate:${candidate.id}:${outcome}`,
+    payload,
+    now,
+  }, transport)
+}
+
 const MINUTE = 60_000
 
 // Pushes that ask for an answer go only to members who have not given one.
 const ASKS_FOR_ANSWER: ReadonlySet<NotificationCategory> = new Set(['signup_open', 'lock_reminder'])
 
 export async function processDueNotifications(db: Db, now: Date, transport: PushTransport): Promise<{ sent: number }> {
-  const due: { category: NotificationCategory; eventKey: string; data: NotificationData; matchId?: number }[] = []
+  // Not every category has scheduled copy (guest candidate decisions are event-driven).
+  const due: {
+    category: NotificationCategory
+    copyKey: NotificationCopyKey
+    eventKey: string
+    data: NotificationData
+    matchId?: number
+  }[] = []
   const scheduled = await db.select().from(matches)
     .where(eq(matches.status, 'scheduled'))
     .orderBy(asc(matches.kickoffAt))
@@ -240,7 +282,10 @@ export async function processDueNotifications(db: Db, now: Date, transport: Push
     ] as const
     for (const [category, start] of windows) {
       if (now.getTime() >= start && now.getTime() <= start + 30 * MINUTE) {
-        due.push({ category, eventKey: `${category}:match:${match.id}`, data: matchData(match), matchId: match.id })
+        due.push({
+          category, copyKey: category, eventKey: `${category}:match:${match.id}`,
+          data: matchData(match), matchId: match.id,
+        })
       }
     }
   }
@@ -249,20 +294,23 @@ export async function processDueNotifications(db: Db, now: Date, transport: Push
   const localNine = local.startOf('day').set({ hour: 9 })
   if (local.day === 1 && Math.abs(now.getTime() - localNine.toMillis()) <= 30 * MINUTE) {
     const month = local.minus({ months: 1 }).toFormat('yyyy-MM')
-    due.push({ category: 'bill_ready', eventKey: `bill_ready:${month}`, data: { month, url: '/bill' } })
+    due.push({
+      category: 'bill_ready', copyKey: 'bill_ready', eventKey: `bill_ready:${month}`,
+      data: { month, url: '/bill' },
+    })
   }
 
   let sent = 0
   if (due.length) {
     const activeMembers = await db.select({ id: users.id, locale: users.locale }).from(users)
       .where(eq(users.status, 'active'))
-    for (const { category, eventKey, data, matchId } of due) {
+    for (const { category, copyKey, eventKey, data, matchId } of due) {
       const answered = matchId !== undefined && ASKS_FOR_ANSWER.has(category)
         ? await answeredMemberIds(db, matchId)
         : null
       for (const member of activeMembers) {
         if (answered?.has(member.id)) continue
-        const payload = buildNotification(category, member.locale, data)
+        const payload = buildNotification(copyKey, member.locale, data)
         if (await sendMemberNotification(db, { memberId: member.id, category, eventKey, payload, now }, transport)) sent++
       }
     }

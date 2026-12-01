@@ -81,7 +81,7 @@
     "phase": {
       "before": "Inscripción aún no disponible",
       "open": "Inscripción abierta",
-      "guest": "Inscripción de invitados abierta",
+      "guest": "Aprobación de invitados abierta",
       "locked": "Lista cerrada",
       "played": "Partido jugado",
       "cancelled": "Partido cancelado"
@@ -101,15 +101,27 @@
     "withdraw": "Cancelar mi inscripción",
     "decline": "No voy",
     "notSure": "Todavía no sé",
-    "guests": "Invitados",
-    "guestWaitlistHint": "El partido está lleno, así que las personas invitadas nuevas se suman a la lista de espera.",
-    "guestName": "Nombre de la persona invitada",
-    "guestNamePlaceholder": "Nombre completo de la persona invitada",
-    "addGuest": "Agregar invitado",
     "removeGuest": "Quitar invitado",
+    "candidates": {
+      "title": "Candidatos a invitado",
+      "hint": "Propón una persona invitada. Un administrador revisa cada candidatura antes de que se una.",
+      "name": "Nombre de la persona invitada",
+      "namePlaceholder": "Nombre completo de la persona invitada",
+      "propose": "Proponer invitado",
+      "withdraw": "Retirar propuesta",
+      "empty": "Todavía no has propuesto invitados.",
+      "status": {
+        "pending": "Pendiente de aprobación",
+        "approved": "Aprobado",
+        "onRoster": "En la lista",
+        "onWaitlist": "En la lista de espera",
+        "rejected": "No aprobado",
+        "withdrawn": "Retirado"
+      }
+    },
     "countdown": {
       "signup": "La inscripción abre en",
-      "guest": "La inscripción de invitados abre en",
+      "guest": "La aprobación de invitados abre en",
       "lock": "La lista se cierra en",
       "kickoff": "El partido empieza en",
       "units": {
@@ -180,12 +192,13 @@
     "saved": "Cambios guardados.",
     "categories": {
       "signup_open": "Apertura de inscripción",
-      "guest_phase": "Apertura de inscripción de invitados",
+      "guest_phase": "Ya se pueden aprobar invitados",
       "lock_reminder": "Recordatorio de cierre de lista",
       "queue_offer": "Oferta de la lista de espera",
       "bill_ready": "Cuenta mensual lista",
       "payment_reminder": "Recordatorio de pago",
-      "bag_duty": "El bolso"
+      "bag_duty": "El bolso",
+      "guest_candidate": "Decisiones sobre invitados"
     },
     "push": {
       "title": "Notificaciones push",
@@ -346,7 +359,7 @@
         "costShekels": "Precio por persona (₪)",
         "capacity": "Capacidad",
         "signupOpensAt": "Apertura de inscripción",
-        "guestPhaseAt": "Apertura de invitados",
+        "guestPhaseAt": "Apertura de aprobación de invitados",
         "lockAt": "Cierre de lista",
         "bagDrawAt": "Sorteo del bolso (excepción)",
         "bagDrawAtHint": "Vacío = la regla general, para este partido: {time}. Nunca se sortea antes de cerrar la lista.",
@@ -374,6 +387,24 @@
         "waived": "Anulado",
         "guestOfLabel": "Invitación de",
         "finished": "La lista ya no se puede cambiar en un partido jugado o cancelado."
+      },
+      "candidates": {
+        "title": "Candidatos a invitados",
+        "empty": "Todavía nadie propuso un invitado.",
+        "proposer": "Propuesto por",
+        "proposedAt": "Propuesto",
+        "decidedAt": "Decidido",
+        "approve": "Aprobar",
+        "reject": "Rechazar",
+        "reason": "Motivo",
+        "approvalsOpen": "Las aprobaciones abren {time}.",
+        "waitlistHint": "No quedan lugares: aprobar agrega al invitado a la lista de espera.",
+        "status": {
+          "pending": "Esperando aprobación",
+          "approved": "Aprobado",
+          "rejected": "No aprobado",
+          "withdrawn": "Retirado"
+        }
       },
       "attendance": {
         "title": "Asistencia",
@@ -436,7 +467,7 @@
     "FULL": "No quedan lugares para el partido.",
     "MATCH_LOCKED": "El partido ya no admite cambios.",
     "ALREADY_SIGNED_UP": "Ya te anotaste al partido.",
-    "GUEST_PHASE_CLOSED": "La inscripción de invitados no está abierta.",
+    "GUEST_PHASE_CLOSED": "Las aprobaciones de invitados todavía no están abiertas — abren en la fase de invitados.",
     "FORBIDDEN": "No tenés permiso para hacer eso.",
     "INVALID_REASON": "Indicá un motivo válido.",
     "INVALID_SETTING": "Ese valor no es válido.",
@@ -481,6 +512,7 @@
     "NOT_PENDING": "Solo se pueden vincular miembros pendientes.",
     "TARGET_NOT_ACTIVE": "Elegí un miembro activo.",
     "SAME_MEMBER": "Elegí un miembro diferente.",
-    "NOT_DECLINED": "Tu respuesta ya no es «No voy»."
+    "NOT_DECLINED": "Tu respuesta ya no es «No voy».",
+    "CANDIDATE_NOT_PENDING": "Este candidato ya fue decidido."
   }
 }

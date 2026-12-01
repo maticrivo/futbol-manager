@@ -1,12 +1,12 @@
 import { eq } from 'drizzle-orm'
 import { beforeEach, expect, it } from 'vitest'
 import { auditLog, charges, entries, matches, users } from '@/db/schema'
-import { addGuest, decline, signup, withdraw } from '@/domain/entries'
+import { decline, signup, withdraw } from '@/domain/entries'
 import { adminAddEntry, adminRemoveEntry, advanceMatch, lockMatch, restoreCharge, setAttendance, waiveCharge } from '@/domain/lock'
 import { createMatchForDate, getMatch } from '@/domain/matches'
 import { getMatchView } from '@/domain/matchView'
 import { joinQueue } from '@/domain/queue'
-import { resetDb, testDb } from '../db'
+import { resetDb, testDb, insertGuest } from '../db'
 import { waitForLockWait } from '../lock-wait'
 
 const lockTime = new Date('2027-03-30T11:00:00Z')
@@ -24,9 +24,8 @@ async function setup() {
     if (!signed.ok) throw new Error(signed.code)
     roster.push(signed.value)
   }
-  const guest = await addGuest(testDb, { hostMemberId: players[0].id, matchId: match.id, name: 'Guest', now: guestOpen })
-  if (!guest.ok) throw new Error(guest.code)
-  return { match, people: { admin, member: players[0], extra: players[3], next: players[4] }, roster, guest: guest.value }
+  const guest = await insertGuest(testDb, { hostMemberId: players[0].id, matchId: match.id, name: 'Guest', now: guestOpen })
+  return { match, people: { admin, member: players[0], extra: players[3], next: players[4] }, roster, guest }
 }
 
 function matchCharges(matchId: number) {
