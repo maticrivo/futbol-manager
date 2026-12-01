@@ -1,13 +1,13 @@
 import { getLocale, getTranslations } from 'next-intl/server'
 import { headers } from 'next/headers'
 import BalanceTable from '@/components/BalanceTable'
-import CopyMessage from '@/components/CopyMessage'
+import LocalizedCopyMessage from '@/components/LocalizedCopyMessage'
 import MoneySummary from '@/components/MoneySummary'
 import { getDb } from '@/db'
 import { memberBalance, monthSummary } from '@/domain/billing'
 import { listMembers } from '@/domain/members'
 import { requireAdmin } from '@/lib/auth'
-import { buildGroupMessage } from '@/lib/copy'
+import { buildGroupMessage, copyVariants } from '@/lib/copy'
 import { requestOrigin } from '@/lib/request-origin'
 import { billingMonthOf, formatMoney } from '@/lib/time'
 import { Card } from '@/components/ui/Card'
@@ -51,7 +51,10 @@ export default async function MoneyPage({
   })
 
   const origin = requestOrigin(await headers(), process.env.APP_URL ?? 'http://localhost:3000')
-  const billCopy = buildGroupMessage('bill_ready', locale, { month, url: `${origin}/bill` })
+  const billCopies = copyVariants(copyLocale => buildGroupMessage('bill_ready', copyLocale, {
+    month,
+    url: `${origin}/bill`,
+  }))
 
   return (
     <div className="space-y-6">
@@ -83,8 +86,7 @@ export default async function MoneyPage({
 
       <Card variant="default" padding="lg" className="space-y-4">
         <h2 className="text-xl font-semibold text-ink">{t('money.copy.title')}</h2>
-        <pre dir="auto" className="whitespace-pre-wrap break-words rounded-[var(--radius-md)] bg-surface-muted border border-line p-4 text-sm text-ink font-mono">{billCopy}</pre>
-        <CopyMessage text={billCopy} label={t('money.copy.button')} />
+        <LocalizedCopyMessage variants={billCopies} defaultLocale={locale} label={t('money.copy.button')} />
       </Card>
     </div>
   )
