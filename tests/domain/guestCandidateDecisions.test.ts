@@ -47,7 +47,8 @@ it('gates approval at the guest phase and rejects non-admins', async () => {
 
 it('approves onto the roster with a free spot and audits the decision', async () => {
   const { match, boss, ana, candidate } = await setup()
-  expect(await approveGuestCandidate(testDb, { candidateId: candidate.id, actorId: boss.id, now: guestOpen, reason: '' }))
+  // A pre-lock approval does not ask for a reason, so any supplied value is dropped.
+  expect(await approveGuestCandidate(testDb, { candidateId: candidate.id, actorId: boss.id, now: guestOpen, reason: '  crafted  ' }))
     .toMatchObject({
       ok: true,
       value: {
@@ -58,6 +59,7 @@ it('approves onto the roster with a free spot and audits the decision', async ()
   expect(await confirmedCount(testDb, match.id)).toBe(1)
   const [audit] = await testDb.select().from(auditLog).where(eq(auditLog.action, 'guest_candidate.approve'))
   expect(audit).toMatchObject({ actorId: boss.id, entity: 'guest_candidate', entityId: String(candidate.id) })
+  expect(audit.detail).toMatchObject({ reason: '' })
 })
 
 it('queues the guest when the roster is full and is one-shot', async () => {

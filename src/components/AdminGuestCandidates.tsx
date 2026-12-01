@@ -61,12 +61,14 @@ function ApproveCandidate({
     <form action={formAction} className="flex flex-col sm:flex-row items-stretch sm:items-end gap-3">
       <input type="hidden" name="matchId" value={matchId} />
       <input type="hidden" name="candidateId" value={candidateId} />
-      <Field label={t('admin.match.candidates.reason')} className="flex-1">
-        <input
-          name="reason" dir="auto" required={locked}
-          className="h-11 w-full rounded-[var(--radius-md)] border border-line bg-surface px-3 py-2 text-sm text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
-        />
-      </Field>
+      {locked && (
+        <Field label={t('admin.match.candidates.reason')} className="flex-1">
+          <input
+            name="reason" dir="auto" required
+            className="h-11 w-full rounded-[var(--radius-md)] border border-line bg-surface px-3 py-2 text-sm text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+          />
+        </Field>
+      )}
       <Button type="submit" size="sm" disabled={disabled}>
         {t('admin.match.candidates.approve')}
       </Button>

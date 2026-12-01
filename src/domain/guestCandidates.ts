@@ -164,7 +164,9 @@ export async function approveGuestCandidate(
         proposerMemberId: candidate.proposerMemberId,
         entryId: inserted.id,
         entryStatus: status,
-        reason: trimmedReason,
+        // Only a locked match requires a reason; drop any pre-lock value so the
+        // audit never records a rationale that was not asked for.
+        reason: locked ? trimmedReason : '',
       },
       createdAt: now,
     })

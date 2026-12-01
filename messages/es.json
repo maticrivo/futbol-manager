@@ -81,7 +81,7 @@
     "phase": {
       "before": "Inscripción aún no disponible",
       "open": "Inscripción abierta",
-      "guest": "Inscripción de invitados abierta",
+      "guest": "Aprobación de invitados abierta",
       "locked": "Lista cerrada",
       "played": "Partido jugado",
       "cancelled": "Partido cancelado"
@@ -101,7 +101,6 @@
     "withdraw": "Cancelar mi inscripción",
     "decline": "No voy",
     "notSure": "Todavía no sé",
-    "guests": "Invitados",
     "removeGuest": "Quitar invitado",
     "candidates": {
       "title": "Candidatos a invitado",
@@ -122,7 +121,7 @@
     },
     "countdown": {
       "signup": "La inscripción abre en",
-      "guest": "La inscripción de invitados abre en",
+      "guest": "La aprobación de invitados abre en",
       "lock": "La lista se cierra en",
       "kickoff": "El partido empieza en",
       "units": {
@@ -355,7 +354,7 @@
         "costShekels": "Precio por persona (₪)",
         "capacity": "Capacidad",
         "signupOpensAt": "Apertura de inscripción",
-        "guestPhaseAt": "Apertura de invitados",
+        "guestPhaseAt": "Apertura de aprobación de invitados",
         "lockAt": "Cierre de lista",
         "bagDrawAt": "Sorteo del bolso (excepción)",
         "bagDrawAtHint": "Vacío = la regla general, para este partido: {time}. Nunca se sortea antes de cerrar la lista.",
@@ -462,7 +461,7 @@
     "FULL": "No quedan lugares para el partido.",
     "MATCH_LOCKED": "El partido ya no admite cambios.",
     "ALREADY_SIGNED_UP": "Ya te anotaste al partido.",
-    "GUEST_PHASE_CLOSED": "La inscripción de invitados no está abierta.",
+    "GUEST_PHASE_CLOSED": "Las aprobaciones de invitados todavía no están abiertas — abren en la fase de invitados.",
     "FORBIDDEN": "No tenés permiso para hacer eso.",
     "INVALID_REASON": "Indicá un motivo válido.",
     "INVALID_SETTING": "Ese valor no es válido.",

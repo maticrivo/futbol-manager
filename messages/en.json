@@ -81,7 +81,7 @@
     "phase": {
       "before": "Sign-ups not open yet",
       "open": "Sign-ups open",
-      "guest": "Guest sign-ups open",
+      "guest": "Guest approvals open",
       "locked": "Roster locked",
       "played": "Match played",
       "cancelled": "Match cancelled"
@@ -101,7 +101,6 @@
     "withdraw": "Withdraw",
     "decline": "Not going",
     "notSure": "Not sure yet",
-    "guests": "Guests",
     "removeGuest": "Remove guest",
     "candidates": {
       "title": "Guest candidates",
@@ -122,7 +121,7 @@
     },
     "countdown": {
       "signup": "Sign-ups open in",
-      "guest": "Guest sign-ups open in",
+      "guest": "Guest approvals open in",
       "lock": "Roster locks in",
       "kickoff": "Kickoff in",
       "units": {
@@ -355,7 +354,7 @@
         "costShekels": "Cost per player (₪)",
         "capacity": "Capacity",
         "signupOpensAt": "Sign-ups open",
-        "guestPhaseAt": "Guest sign-ups open",
+        "guestPhaseAt": "Guest approvals open",
         "lockAt": "Roster lock",
         "bagDrawAt": "Bag draw (override)",
         "bagDrawAtHint": "Leave empty to use the global rule — currently {time} for this match. Never runs before the roster locks.",
@@ -462,7 +461,7 @@
     "FULL": "The match is full.",
     "MATCH_LOCKED": "The match is locked.",
     "ALREADY_SIGNED_UP": "You’ve already signed up.",
-    "GUEST_PHASE_CLOSED": "Guest sign-ups aren’t open.",
+    "GUEST_PHASE_CLOSED": "Guest approvals aren’t open yet — they open at the guest phase.",
     "FORBIDDEN": "You don’t have permission to do that.",
     "INVALID_REASON": "Enter a valid reason.",
     "INVALID_SETTING": "That value isn’t valid.",

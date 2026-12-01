@@ -23,6 +23,10 @@ const row = {
   status: 'pending' as const, entryStatus: null, decidedAt: null,
 }
 
+// The Button class list always contains `disabled:` utilities, so match the real
+// attribute React renders on a disabled control instead of the substring.
+const disabledButton = /<button[^>]*\sdisabled=""/i
+
 it('disables approval before the guest phase and explains a full roster', async () => {
   const early = await renderHtml(
     <AdminGuestCandidates
@@ -31,7 +35,7 @@ it('disables approval before the guest phase and explains a full roster', async 
     />,
   )
   expect(early).toContain('admin.match.candidates.approvalsOpen')
-  expect(early).toMatch(/disabled/)
+  expect(early).toMatch(disabledButton)
 
   const full = await renderHtml(
     <AdminGuestCandidates
@@ -40,6 +44,7 @@ it('disables approval before the guest phase and explains a full roster', async 
     />,
   )
   expect(full).toContain('admin.match.candidates.waitlistHint')
+  expect(full).not.toMatch(disabledButton)
 })
 
 it('requires a reason after lock', async () => {
@@ -50,4 +55,14 @@ it('requires a reason after lock', async () => {
     />,
   )
   expect(late).toContain('admin.match.candidates.reason')
+  expect(late).toMatch(/<input(?=[^>]*\sname="reason")[^>]*\srequired=""/i)
+
+  const early = await renderHtml(
+    <AdminGuestCandidates
+      matchId={1} rows={[row]} approvalsOpen approvalsOpenAt="Mon 14:00"
+      locked={false} spotsLeft={0} finished={false}
+    />,
+  )
+  expect(early).not.toContain('admin.match.candidates.reason')
+  expect(early).not.toMatch(/<input[^>]*name="reason"/i)
 })
