@@ -19,6 +19,11 @@ export const notificationCopy = {
     en: { title: 'A spot opened up', body: 'Claim your spot for the match on {{date}} before the offer expires.' },
     es: { title: 'Se liberó un lugar', body: 'Confirmá tu lugar para el partido del {{date}} antes de que venza la oferta.' },
   },
+  queue_offer_reminder: {
+    he: { title: 'ההצעה שלך עומדת לפוג', body: 'המקום במשחק ב־{{date}} שמור לך רק עוד כמה דקות. אשרו אותו עכשיו.' },
+    en: { title: 'Your offer expires soon', body: 'Your spot for the match on {{date}} is held for a few more minutes. Claim it now.' },
+    es: { title: 'Tu oferta está por vencer', body: 'Tu lugar para el partido del {{date}} está reservado por unos minutos más. Confirmalo ahora.' },
+  },
   bill_ready: {
     he: { title: 'החשבון החודשי מוכן', body: 'אפשר לצפות בחשבון של {{month}}.' },
     en: { title: 'Your monthly bill is ready', body: 'View your bill for {{month}}.' },
@@ -35,3 +40,5 @@ export const notificationCopy = {
     es: { title: 'El bolso de esta semana', body: '{{name}} se lleva el bolso. Suplente: {{backup}}.' },
   },
 }
+
+export type NotificationCopyKey = keyof typeof notificationCopy

@@ -170,6 +170,13 @@ it('falls back to English for unknown locales', () => {
   expect(buildNotification('signup_open', 'toString', data)).toEqual(english)
 })
 
+it('renders the offer reminder in each locale', () => {
+  const data = { matchDate: '2027-03-30', url: '/' }
+  expect(buildNotification('queue_offer_reminder', 'en', data).title).toBe('Your offer expires soon')
+  expect(buildNotification('queue_offer_reminder', 'he', data).title).toBe('ההצעה שלך עומדת לפוג')
+  expect(buildNotification('queue_offer_reminder', 'es', data).title).toBe('Tu oferta está por vencer')
+})
+
 it('notifies a promotion from expireOffers once using the entry ID', async () => {
   const match = await matchFixture()
   await testDb.update(matches).set({ capacity: 1 }).where(eq(matches.id, match.id))
@@ -234,6 +241,77 @@ it('pushes live offers for one match immediately and only once', async () => {
     expect.objectContaining({ memberId: next.id }),
     expect.objectContaining({ title: 'A spot opened up' }),
   )
+})
+
+it('reminds once on the last tick before an offer expires', async () => {
+  const match = await matchFixture()
+  const { member: ana } = await createMember(testDb, { name: 'Ana' })
+  await savePushSubscription(testDb, { memberId: ana.id, ...subscription })
+  const expires = new Date(now.getTime() + 15 * 60_000)
+  const [offer] = await testDb.insert(entries).values({
+    matchId: match.id, kind: 'member', memberId: ana.id,
+    status: 'offered', offeredAt: now, offerExpiresAt: expires,
+  }).returning()
+  const transport = transportOk()
+
+  expect(await processDueNotifications(testDb, now, transport)).toEqual({ sent: 1 })
+  expect(await processDueNotifications(testDb, new Date(expires.getTime() - 11 * 60_000), transport)).toEqual({ sent: 0 })
+  const lastTick = new Date(expires.getTime() - 4 * 60_000)
+  expect(await processDueNotifications(testDb, lastTick, transport)).toEqual({ sent: 1 })
+  expect(await processDueNotifications(testDb, lastTick, transport)).toEqual({ sent: 0 })
+
+  expect(transport).toHaveBeenCalledTimes(2)
+  expect((await testDb.select().from(notificationLog)).map(row => row.eventKey).sort()).toEqual([
+    `queue_offer:${offer.id}:${now.getTime()}`,
+    `queue_offer_reminder:${offer.id}:${now.getTime()}`,
+  ].sort())
+})
+
+it('reminds a guest’s host before the offer expires', async () => {
+  const match = await matchFixture()
+  const host = await subscribedMember('Host')
+  const expires = new Date(now.getTime() + 15 * 60_000)
+  await testDb.insert(entries).values({
+    matchId: match.id, kind: 'guest', guestName: 'Dani', hostMemberId: host.id, memberId: null,
+    status: 'offered', offeredAt: now, offerExpiresAt: expires,
+  })
+  const transport = transportOk()
+
+  expect(await processDueNotifications(testDb, now, transport)).toEqual({ sent: 1 })
+  expect(await processDueNotifications(testDb, new Date(expires.getTime() - 4 * 60_000), transport)).toEqual({ sent: 1 })
+  expect(transport).toHaveBeenLastCalledWith(
+    expect.objectContaining({ memberId: host.id }),
+    expect.objectContaining({ title: 'Your offer expires soon' }),
+  )
+})
+
+it('mutes the offer reminder when queue offers are disabled', async () => {
+  const match = await matchFixture()
+  const { member: ana } = await createMember(testDb, { name: 'Ana' })
+  await savePushSubscription(testDb, { memberId: ana.id, ...subscription })
+  await testDb.insert(notificationPrefs).values({ memberId: ana.id, category: 'queue_offer', enabled: false })
+  await testDb.insert(entries).values({
+    matchId: match.id, kind: 'member', memberId: ana.id,
+    status: 'offered', offeredAt: now, offerExpiresAt: new Date(now.getTime() + 4 * 60_000),
+  })
+  const transport = transportOk()
+
+  expect(await processDueNotifications(testDb, now, transport)).toEqual({ sent: 0 })
+  expect(transport).not.toHaveBeenCalled()
+})
+
+it('does not remind for an offer that is no longer live', async () => {
+  const match = await matchFixture()
+  const { member: ana } = await createMember(testDb, { name: 'Ana' })
+  await savePushSubscription(testDb, { memberId: ana.id, ...subscription })
+  await testDb.insert(entries).values({
+    matchId: match.id, kind: 'member', memberId: ana.id,
+    status: 'confirmed', offeredAt: null, offerExpiresAt: null,
+  })
+  const transport = transportOk()
+
+  expect(await processDueNotifications(testDb, now, transport)).toEqual({ sent: 0 })
+  expect(transport).not.toHaveBeenCalled()
 })
 
 it.each([

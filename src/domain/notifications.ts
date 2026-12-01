@@ -1,8 +1,8 @@
-import { and, asc, DrizzleQueryError, eq, gt, isNotNull } from 'drizzle-orm'
+import { and, asc, DrizzleQueryError, eq, gt, isNotNull, lte } from 'drizzle-orm'
 import { DateTime } from 'luxon'
 import type { Db, Executor } from '@/db'
 import { entries, matches, users, notificationLog, notificationPrefs } from '@/db/schema'
-import { notificationCopy } from '@/lib/notificationCopy'
+import { notificationCopy, type NotificationCopyKey } from '@/lib/notificationCopy'
 import { sendWebPush, type NotificationPayload, type PushTransport } from '@/lib/push'
 import { err, ok, type Result } from '@/lib/result'
 import { billingMonthOf, TZ } from '@/lib/time'
@@ -48,7 +48,7 @@ type NotificationData = {
   matchDate?: string; venue?: string; url: string; month?: string; name?: string; backup?: string
 }
 
-export function buildNotification(event: NotificationCategory, locale: string, data: NotificationData): NotificationPayload {
+export function buildNotification(event: NotificationCopyKey, locale: string, data: NotificationData): NotificationPayload {
   const copy = notificationCopy[event][locale === 'he' || locale === 'es' ? locale : 'en']
   const substitutions: Record<string, string> = {
     date: data.matchDate ?? '',
@@ -168,30 +168,41 @@ export async function sendPaymentReminder(
   return ok({ sent })
 }
 
+type OfferPush = 'offer' | 'reminder'
+
+async function sendOfferPush(
+  db: Db, entry: Entry, match: Match, transport: PushTransport, now: Date, kind: OfferPush,
+): Promise<boolean> {
+  // Guests have no account: their host gets the offer and claims it for them.
+  const recipientId = entry.kind === 'guest' ? entry.hostMemberId : entry.memberId
+  if (recipientId === null) return false
+  const [member] = await db.select({ locale: users.locale }).from(users)
+    .where(and(eq(users.id, recipientId), eq(users.status, 'active')))
+  if (!member) return false
+
+  const copyKey = kind === 'offer' ? 'queue_offer' : 'queue_offer_reminder'
+  return sendMemberNotification(db, {
+    memberId: recipientId,
+    category: 'queue_offer',
+    // Rows are reused when a member rejoins, so each offer is keyed by when it was made.
+    eventKey: `${copyKey}:${entry.id}:${entry.offeredAt?.getTime() ?? 0}`,
+    payload: buildNotification(copyKey, member.locale, matchData(match)),
+    now,
+  }, transport)
+}
+
 export function notifyOffer(db: Db, entry: Entry, match: Match, transport: PushTransport): Promise<void>
 // The tick supplies its clock and needs to know whether this offer counted as sent.
 export function notifyOffer(db: Db, entry: Entry, match: Match, transport: PushTransport, now: Date): Promise<boolean>
 export async function notifyOffer(db: Db, entry: Entry, match: Match, transport: PushTransport, now?: Date): Promise<void | boolean> {
-  const sendOffer = async (): Promise<boolean> => {
-    // Guests have no account: their host gets the offer and claims it for them.
-    const recipientId = entry.kind === 'guest' ? entry.hostMemberId : entry.memberId
-    if (recipientId === null) return false
-    const [member] = await db.select({ locale: users.locale }).from(users)
-      .where(and(eq(users.id, recipientId), eq(users.status, 'active')))
-    if (!member) return false
-
-    return sendMemberNotification(db, {
-      memberId: recipientId,
-      category: 'queue_offer',
-      // Rows are reused when a member rejoins, so each offer is keyed by when it was made.
-      eventKey: `queue_offer:${entry.id}:${entry.offeredAt?.getTime() ?? 0}`,
-      payload: buildNotification('queue_offer', member.locale, matchData(match)),
-      now: now ?? new Date(),
-    }, transport)
-  }
-
-  const sent = await sendOffer()
+  const sent = await sendOfferPush(db, entry, match, transport, now ?? new Date(), 'offer')
   if (now) return sent
+}
+
+export function notifyOfferReminder(
+  db: Db, entry: Entry, match: Match, transport: PushTransport, now: Date,
+): Promise<boolean> {
+  return sendOfferPush(db, entry, match, transport, now, 'reminder')
 }
 
 export async function notifyLiveOffers(
@@ -262,6 +273,19 @@ export async function processDueNotifications(db: Db, now: Date, transport: Push
     .where(and(eq(entries.status, 'offered'), gt(entries.offerExpiresAt, now)))
   for (const { entries: entry, matches: offerMatch } of liveOffers) {
     if (await notifyOffer(db, entry, offerMatch, transport, now)) sent++
+  }
+
+  // One last reminder on the tick whose next run would land after the offer expires.
+  const reminderCutoff = new Date(now.getTime() + 10 * MINUTE)
+  const endingOffers = await db.select().from(entries)
+    .innerJoin(matches, eq(entries.matchId, matches.id))
+    .where(and(
+      eq(entries.status, 'offered'),
+      gt(entries.offerExpiresAt, now),
+      lte(entries.offerExpiresAt, reminderCutoff),
+    ))
+  for (const { entries: entry, matches: offerMatch } of endingOffers) {
+    if (await notifyOfferReminder(db, entry, offerMatch, transport, now)) sent++
   }
 
   return { sent }
