@@ -14,13 +14,16 @@ import {
   updateMatchAction,
   waiveChargeAction,
 } from '@/app/actions/admin'
-import { charges, entries, guestPayments, matches } from '@/db/schema'
+import { charges, entries, guestPayments, matches, notificationLog } from '@/db/schema'
 import { ensureBagDuty } from '@/domain/bag'
 import { addGuest, signup } from '@/domain/entries'
 import { lockMatch } from '@/domain/lock'
 import { createMember } from '@/domain/members'
 import { createMatchForDate, getMatch } from '@/domain/matches'
+import { savePushSubscription } from '@/domain/notifications'
+import { joinQueue } from '@/domain/queue'
 import { requireAdmin } from '@/lib/auth'
+import { defaultTransport } from '@/lib/push'
 import { resetDb, testDb } from '../db'
 
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
@@ -32,6 +35,10 @@ vi.mock('@/db', async importOriginal => ({
   ...await importOriginal<typeof import('@/db')>(),
   getDb: () => testDb,
 }))
+vi.mock('@/lib/push', async importOriginal => {
+  const actual = await importOriginal<typeof import('@/lib/push')>()
+  return { ...actual, defaultTransport: vi.fn().mockResolvedValue({ statusCode: 201 }) }
+})
 
 beforeEach(async () => {
   vi.clearAllMocks()
@@ -271,6 +278,35 @@ it('revalidates the dashboard, admin and match pages on success', async () => {
   expect(revalidatePath).toHaveBeenCalledWith('/')
   expect(revalidatePath).toHaveBeenCalledWith('/admin')
   expect(revalidatePath).toHaveBeenCalledWith(`/admin/matches/${match.id}`)
+})
+
+it('pushes the freed spot immediately after an admin removal', async () => {
+  const admin = (await createMember(testDb, { name: 'Boss', role: 'admin' })).member
+  const holder = (await createMember(testDb, { name: 'Holder' })).member
+  const waiter = (await createMember(testDb, { name: 'Waiter' })).member
+  const match = await createMatchForDate(testDb, '2027-03-30')
+  await testDb.update(matches).set({ capacity: 1 }).where(eq(matches.id, match.id))
+  await savePushSubscription(testDb, { memberId: waiter.id, endpoint: 'https://push/waiter', p256dh: 'k', auth: 'a' })
+  const signed = await signup(testDb, { memberId: holder.id, matchId: match.id, now: match.signupOpensAt })
+  if (!signed.ok) throw new Error(signed.code)
+  const queued = await joinQueue(testDb, { memberId: waiter.id, matchId: match.id, now: match.signupOpensAt })
+  if (!queued.ok) throw new Error(queued.code)
+
+  vi.mocked(requireAdmin).mockResolvedValue(admin)
+  const form = new FormData()
+  form.set('matchId', String(match.id))
+  form.set('entryId', String(signed.value.id))
+  form.set('reason', 'dropped')
+
+  expect(await adminRemoveEntryAction(null, form)).toEqual({ ok: true })
+  expect(defaultTransport).toHaveBeenCalledTimes(1)
+  expect(defaultTransport).toHaveBeenCalledWith(
+    expect.objectContaining({ memberId: waiter.id }),
+    expect.objectContaining({ title: 'A spot opened up' }),
+  )
+  expect(await testDb.select().from(notificationLog)).toMatchObject([
+    { memberId: waiter.id, eventKey: expect.stringMatching(new RegExp(`^queue_offer:${queued.value.id}:`)) },
+  ])
 })
 
 it('recordBagDutyAction saves the actual taker', async () => {

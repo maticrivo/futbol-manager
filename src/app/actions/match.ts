@@ -6,9 +6,11 @@ import { getDb, type Db } from '@/db'
 import { entries } from '@/db/schema'
 import { addGuest, clearDecline, decline, removeGuest, signup, withdraw } from '@/domain/entries'
 import { advanceMatch } from '@/domain/lock'
+import { notifyLiveOffers } from '@/domain/notifications'
 import { claimOffer, joinQueue, leaveQueue } from '@/domain/queue'
 import { toActionResult, type ActionResult } from '@/lib/actions'
 import { requireMember } from '@/lib/auth'
+import { defaultTransport } from '@/lib/push'
 import type { Result } from '@/lib/result'
 
 type MatchInput = { db: Db; member: Awaited<ReturnType<typeof requireMember>>; matchId: number; now: Date }
@@ -24,6 +26,7 @@ function positiveId(value: FormDataEntryValue | null): number | null {
 async function run(
   formData: FormData,
   action: { match: Mutation } | { entry: EntryMutation },
+  notifyOffers = false,
 ): Promise<ActionResult> {
   const member = await requireMember()
   const matchId = positiveId(formData.get('matchId'))
@@ -46,10 +49,18 @@ async function run(
 
   const now = new Date()
   await advanceMatch(db, matchId, now)
-  const result = toActionResult(await mutate({ db, member, matchId, now }))
+  const result = await mutate({ db, member, matchId, now })
+  if (result.ok && notifyOffers) {
+    try {
+      await notifyLiveOffers(db, matchId, now, defaultTransport)
+    } catch (error) {
+      console.error('offer push failed', error)
+    }
+  }
+  const actionResult = toActionResult(result)
   // Advancement can change the screen even when the requested mutation fails.
   revalidatePath('/')
-  return result
+  return actionResult
 }
 
 export async function signupAction(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
@@ -57,11 +68,11 @@ export async function signupAction(_prev: ActionResult | null, formData: FormDat
 }
 
 export async function withdrawAction(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
-  return run(formData, { entry: ({ db, member, entryId, now }) => withdraw(db, { actorMemberId: member.id, entryId, now }) })
+  return run(formData, { entry: ({ db, member, entryId, now }) => withdraw(db, { actorMemberId: member.id, entryId, now }) }, true)
 }
 
 export async function declineAction(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
-  return run(formData, { match: ({ db, member, matchId, now }) => decline(db, { memberId: member.id, matchId, now }) })
+  return run(formData, { match: ({ db, member, matchId, now }) => decline(db, { memberId: member.id, matchId, now }) }, true)
 }
 
 export async function clearDeclineAction(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
@@ -94,5 +105,5 @@ export async function removeGuestAction(_prev: ActionResult | null, formData: Fo
     entry: ({ db, member, entryId, now }) => removeGuest(db, {
       actorMemberId: member.id, entryId, now, asAdmin: member.role === 'admin',
     }),
-  })
+  }, true)
 }

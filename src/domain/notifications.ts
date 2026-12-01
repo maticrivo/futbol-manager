@@ -194,6 +194,23 @@ export async function notifyOffer(db: Db, entry: Entry, match: Match, transport:
   if (now) return sent
 }
 
+export async function notifyLiveOffers(
+  db: Db, matchId: number, now: Date, transport: PushTransport,
+): Promise<number> {
+  const live = await db.select().from(entries)
+    .innerJoin(matches, eq(entries.matchId, matches.id))
+    .where(and(
+      eq(entries.matchId, matchId),
+      eq(entries.status, 'offered'),
+      gt(entries.offerExpiresAt, now),
+    ))
+  let sent = 0
+  for (const { entries: entry, matches: offerMatch } of live) {
+    if (await notifyOffer(db, entry, offerMatch, transport, now)) sent++
+  }
+  return sent
+}
+
 const MINUTE = 60_000
 
 // Pushes that ask for an answer go only to members who have not given one.

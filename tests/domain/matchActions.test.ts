@@ -5,9 +5,12 @@ import { clearDeclineAction, declineAction, signupAction, withdrawAction } from 
 import { signup } from '@/domain/entries'
 import { createMatchForDate, getMatch } from '@/domain/matches'
 import { createMember } from '@/domain/members'
+import { savePushSubscription } from '@/domain/notifications'
+import { joinQueue } from '@/domain/queue'
 import { responseOf } from '@/domain/responses'
 import { requireMember } from '@/lib/auth'
-import { entries } from '@/db/schema'
+import { defaultTransport } from '@/lib/push'
+import { entries, matches, notificationLog } from '@/db/schema'
 import { resetDb, testDb } from '../db'
 
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
@@ -16,6 +19,10 @@ vi.mock('@/db', async importOriginal => ({
   ...await importOriginal<typeof import('@/db')>(),
   getDb: () => testDb,
 }))
+vi.mock('@/lib/push', async importOriginal => {
+  const actual = await importOriginal<typeof import('@/lib/push')>()
+  return { ...actual, defaultTransport: vi.fn().mockResolvedValue({ statusCode: 201 }) }
+})
 
 beforeEach(async () => {
   vi.clearAllMocks()
@@ -111,4 +118,88 @@ it('does not answer or revalidate for a malformed match ID', async () => {
   expect(await declineAction(null, form(0))).toEqual({ ok: false, code: 'NOT_FOUND' })
   expect(await clearDeclineAction(null, form(0))).toEqual({ ok: false, code: 'NOT_FOUND' })
   expect(revalidatePath).not.toHaveBeenCalled()
+})
+
+it('pushes a freed spot as soon as the withdrawal commits', async () => {
+  const match = await createMatchForDate(testDb, '2027-03-30')
+  await testDb.update(matches).set({ capacity: 1 }).where(eq(matches.id, match.id))
+  const { member: holder } = await createMember(testDb, { name: 'Holder' })
+  const { member: waiter } = await createMember(testDb, { name: 'Waiter' })
+  await savePushSubscription(testDb, { memberId: waiter.id, endpoint: 'https://push/waiter', p256dh: 'k', auth: 'a' })
+  const signed = await signup(testDb, { memberId: holder.id, matchId: match.id, now: match.signupOpensAt })
+  if (!signed.ok) throw new Error(signed.code)
+  const queued = await joinQueue(testDb, { memberId: waiter.id, matchId: match.id, now: match.signupOpensAt })
+  if (!queued.ok) throw new Error(queued.code)
+
+  vi.mocked(requireMember).mockResolvedValue(holder)
+  const actionTime = new Date(match.signupOpensAt.getTime() + 60_000)
+  vi.useFakeTimers({ toFake: ['Date'] })
+  try {
+    vi.setSystemTime(actionTime)
+    expect(await withdrawAction(null, form(match.id, signed.value.id))).toEqual({ ok: true })
+  } finally {
+    vi.useRealTimers()
+  }
+
+  expect(defaultTransport).toHaveBeenCalledTimes(1)
+  expect(defaultTransport).toHaveBeenCalledWith(
+    expect.objectContaining({ memberId: waiter.id }),
+    expect.objectContaining({ title: 'A spot opened up' }),
+  )
+  expect(await testDb.select().from(notificationLog)).toMatchObject([
+    { memberId: waiter.id, eventKey: `queue_offer:${queued.value.id}:${actionTime.getTime()}` },
+  ])
+})
+
+it('keeps the withdrawal successful when the offer push rejects', async () => {
+  const match = await createMatchForDate(testDb, '2027-03-30')
+  await testDb.update(matches).set({ capacity: 1 }).where(eq(matches.id, match.id))
+  const { member: holder } = await createMember(testDb, { name: 'Holder' })
+  const { member: waiter } = await createMember(testDb, { name: 'Waiter' })
+  await savePushSubscription(testDb, { memberId: waiter.id, endpoint: 'https://push/waiter', p256dh: 'k', auth: 'a' })
+  const signed = await signup(testDb, { memberId: holder.id, matchId: match.id, now: match.signupOpensAt })
+  if (!signed.ok) throw new Error(signed.code)
+  expect((await joinQueue(testDb, { memberId: waiter.id, matchId: match.id, now: match.signupOpensAt })).ok).toBe(true)
+
+  vi.mocked(requireMember).mockResolvedValue(holder)
+  vi.mocked(defaultTransport).mockRejectedValueOnce(new Error('push down'))
+  const actionTime = new Date(match.signupOpensAt.getTime() + 60_000)
+  vi.useFakeTimers({ toFake: ['Date'] })
+  try {
+    vi.setSystemTime(actionTime)
+    expect(await withdrawAction(null, form(match.id, signed.value.id))).toEqual({ ok: true })
+  } finally {
+    vi.useRealTimers()
+  }
+  expect(defaultTransport).toHaveBeenCalledTimes(1)
+})
+
+it('pushes a freed spot when a member answers No voy', async () => {
+  const match = await createMatchForDate(testDb, '2027-03-30')
+  await testDb.update(matches).set({ capacity: 1 }).where(eq(matches.id, match.id))
+  const { member: holder } = await createMember(testDb, { name: 'Holder' })
+  const { member: waiter } = await createMember(testDb, { name: 'Waiter' })
+  await savePushSubscription(testDb, { memberId: waiter.id, endpoint: 'https://push/waiter', p256dh: 'k', auth: 'a' })
+  expect((await signup(testDb, { memberId: holder.id, matchId: match.id, now: match.signupOpensAt })).ok).toBe(true)
+  const queued = await joinQueue(testDb, { memberId: waiter.id, matchId: match.id, now: match.signupOpensAt })
+  if (!queued.ok) throw new Error(queued.code)
+
+  vi.mocked(requireMember).mockResolvedValue(holder)
+  const actionTime = new Date(match.signupOpensAt.getTime() + 60_000)
+  vi.useFakeTimers({ toFake: ['Date'] })
+  try {
+    vi.setSystemTime(actionTime)
+    expect(await declineAction(null, form(match.id))).toEqual({ ok: true })
+  } finally {
+    vi.useRealTimers()
+  }
+
+  expect(defaultTransport).toHaveBeenCalledTimes(1)
+  expect(defaultTransport).toHaveBeenCalledWith(
+    expect.objectContaining({ memberId: waiter.id }),
+    expect.objectContaining({ title: 'A spot opened up' }),
+  )
+  expect(await testDb.select().from(notificationLog)).toMatchObject([
+    { memberId: waiter.id, eventKey: `queue_offer:${queued.value.id}:${actionTime.getTime()}` },
+  ])
 })

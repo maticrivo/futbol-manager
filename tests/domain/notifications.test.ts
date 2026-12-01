@@ -8,6 +8,7 @@ import {
   buildNotification,
   deletePushSubscription,
   notifyBagDuty,
+  notifyLiveOffers,
   notifyOffer,
   processDueNotifications,
   savePushSubscription,
@@ -208,6 +209,31 @@ it('notifies a guest’s host when the guest is offered a spot', async () => {
   expect(await testDb.select().from(notificationLog)).toMatchObject([
     { memberId: host.id, eventKey: `queue_offer:${offered.id}:${now.getTime()}` },
   ])
+})
+
+it('pushes live offers for one match immediately and only once', async () => {
+  const match = await matchFixture()
+  const other = await createMatchForDate(testDb, '2027-04-06')
+  const { member: next } = await createMember(testDb, { name: 'Next' })
+  const { member: elsewhere } = await createMember(testDb, { name: 'Elsewhere' })
+  const { member: gone } = await createMember(testDb, { name: 'Gone' })
+  await savePushSubscription(testDb, { memberId: next.id, ...subscription })
+  await savePushSubscription(testDb, { memberId: elsewhere.id, ...subscription, endpoint: 'https://push/2' })
+  const future = new Date(now.getTime() + 15 * 60_000)
+  await testDb.insert(entries).values([
+    { matchId: match.id, kind: 'member', memberId: next.id, status: 'offered', offeredAt: now, offerExpiresAt: future },
+    { matchId: other.id, kind: 'member', memberId: elsewhere.id, status: 'offered', offeredAt: now, offerExpiresAt: future },
+    { matchId: match.id, kind: 'member', memberId: gone.id, status: 'offered', offeredAt: now, offerExpiresAt: now },
+  ])
+  const transport = transportOk()
+
+  expect(await notifyLiveOffers(testDb, match.id, now, transport)).toBe(1)
+  expect(await notifyLiveOffers(testDb, match.id, now, transport)).toBe(0)
+  expect(transport).toHaveBeenCalledTimes(1)
+  expect(transport).toHaveBeenCalledWith(
+    expect.objectContaining({ memberId: next.id }),
+    expect.objectContaining({ title: 'A spot opened up' }),
+  )
 })
 
 it.each([

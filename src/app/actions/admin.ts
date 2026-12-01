@@ -11,7 +11,7 @@ import { cancelMatch, recordGuestPayment, recordPayment, refundGuestPayment, set
 import { restoreCharge, waiveCharge } from '@/domain/charges'
 import { adminAddEntry, adminRemoveEntry, advanceMatch, setAttendance } from '@/domain/lock'
 import { createMember, isValidEmail, linkPendingMemberToMember, setMemberRole, setMemberStatus, updateMemberProfile, type MemberProfilePatch } from '@/domain/members'
-import { sendPaymentReminder } from '@/domain/notifications'
+import { notifyLiveOffers, sendPaymentReminder } from '@/domain/notifications'
 import {
   createMatchForDate, createNextMatch, deleteMatch, getLastUpcomingMatch, openSignupsNow, updateMatch, updateSettings, type Settings, type UpdateMatchPatch,
 } from '@/domain/matches'
@@ -435,8 +435,14 @@ export async function adminRemoveEntryAction(_prev: ActionResult | null, formDat
   if (!entry) return { ok: false, code: 'NOT_FOUND' }
 
   const reason = stringField(formData, 'reason')
-  const result = await adminRemoveEntry(db, { actorId: admin.id, entryId, now: new Date(), reason })
+  const now = new Date()
+  const result = await adminRemoveEntry(db, { actorId: admin.id, entryId, now, reason })
   if (!result.ok) return { ok: false, code: result.code }
+  try {
+    await notifyLiveOffers(db, matchId, now, defaultTransport)
+  } catch (error) {
+    console.error('offer push failed', error)
+  }
 
   revalidateMatch(matchId)
   return { ok: true }
