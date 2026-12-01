@@ -384,6 +384,24 @@
         "guestOfLabel": "Invitación de",
         "finished": "La lista ya no se puede cambiar en un partido jugado o cancelado."
       },
+      "candidates": {
+        "title": "Candidatos a invitados",
+        "empty": "Todavía nadie propuso un invitado.",
+        "proposer": "Propuesto por",
+        "proposedAt": "Propuesto",
+        "decidedAt": "Decidido",
+        "approve": "Aprobar",
+        "reject": "Rechazar",
+        "reason": "Motivo",
+        "approvalsOpen": "Las aprobaciones abren {time}.",
+        "waitlistHint": "No quedan lugares: aprobar agrega al invitado a la lista de espera.",
+        "status": {
+          "pending": "Esperando aprobación",
+          "approved": "Aprobado",
+          "rejected": "No aprobado",
+          "withdrawn": "Retirado"
+        }
+      },
       "attendance": {
         "title": "Asistencia",
         "empty": "Aún no hay participantes confirmados.",

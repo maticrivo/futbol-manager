@@ -4,6 +4,7 @@ import { getLocale, getTranslations } from 'next-intl/server'
 import { headers } from 'next/headers'
 import { and, eq, inArray } from 'drizzle-orm'
 import { DateTime } from 'luxon'
+import AdminGuestCandidates from '@/components/AdminGuestCandidates'
 import AdminRoster from '@/components/AdminRoster'
 import AttendanceList from '@/components/AttendanceList'
 import BagDutyForm from '@/components/BagDutyForm'
@@ -20,6 +21,7 @@ import { resolveBagDrawAt } from '@/domain/bag'
 import { listMatchCharges } from '@/domain/charges'
 import { advanceMatch } from '@/domain/lock'
 import { listMembers } from '@/domain/members'
+import { listGuestCandidates } from '@/domain/guestCandidates'
 import { getMatch, getSettings } from '@/domain/matches'
 import { getMatchView } from '@/domain/matchView'
 import { listMatchResponses } from '@/domain/responses'
@@ -49,12 +51,15 @@ export default async function AdminMatchPage({ params }: { params: Promise<{ id:
   const now = new Date()
   await advanceMatch(db, match.id, now)
 
-  const [view, responses, members, charges, guestPayments, settings, locale, t, tm] = await Promise.all([
+  const [
+    view, responses, members, charges, guestPayments, candidates, settings, locale, t, tm,
+  ] = await Promise.all([
     getMatchView(db, { matchId: match.id, memberId: admin.id, now }),
     listMatchResponses(db, { matchId: match.id, viewer: admin, now }),
     listMembers(db),
     listMatchCharges(db, match.id),
     listGuestPayments(db, match.id),
+    listGuestCandidates(db, match.id),
     getSettings(db),
     getLocale(),
     getTranslations('admin'),
@@ -96,6 +101,16 @@ export default async function AdminMatchPage({ params }: { params: Promise<{ id:
       } : null,
     }
   })
+
+  const candidateRows = candidates.map(candidate => ({
+    id: candidate.id,
+    guestName: candidate.guestName,
+    proposerName: candidate.proposerName,
+    proposedAt: formatMatchDate(candidate.createdAt, locale),
+    status: candidate.status,
+    entryStatus: candidate.entryStatus,
+    decidedAt: candidate.decidedAt ? formatMatchDate(candidate.decidedAt, locale) : null,
+  }))
 
   const attendees = roster.map(entry => ({
     entryId: entry.id,
@@ -179,6 +194,18 @@ export default async function AdminMatchPage({ params }: { params: Promise<{ id:
       />
 
       <AdminRoster matchId={current.id} rows={rosterRows} members={addableMembers} locked={locked} disabled={finished} />
+
+      {(candidates.length > 0 || (now >= current.signupOpensAt && !finished)) && (
+        <AdminGuestCandidates
+          matchId={current.id}
+          rows={candidateRows}
+          approvalsOpen={now >= current.guestPhaseAt}
+          approvalsOpenAt={formatMatchDate(current.guestPhaseAt, locale)}
+          locked={locked}
+          spotsLeft={spotsLeft}
+          finished={finished}
+        />
+      )}
 
       <ResponsesPanel {...responses} showEmpty={phase === 'open' || phase === 'guest'} />
 

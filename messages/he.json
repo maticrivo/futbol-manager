@@ -384,6 +384,24 @@
         "guestOfLabel": "בהזמנת",
         "finished": "לא ניתן עוד לשנות את הרשימה במשחק שהתקיים או בוטל."
       },
+      "candidates": {
+        "title": "מועמדים לאורחים",
+        "empty": "עדיין לא הוצעו אורחים.",
+        "proposer": "הוצע על ידי",
+        "proposedAt": "הוצע",
+        "decidedAt": "הוכרע",
+        "approve": "אישור",
+        "reject": "דחייה",
+        "reason": "סיבה",
+        "approvalsOpen": "אישור מועמדים ייפתח ב־{time}.",
+        "waitlistHint": "אין מקומות פנויים — אישור יוסיף את האורח לרשימת ההמתנה.",
+        "status": {
+          "pending": "ממתין לאישור",
+          "approved": "מאושר",
+          "rejected": "לא אושר",
+          "withdrawn": "בוטל"
+        }
+      },
       "attendance": {
         "title": "נוכחות",
         "empty": "עדיין אין משתתפים מאושרים.",

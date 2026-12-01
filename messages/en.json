@@ -384,6 +384,24 @@
         "guestOfLabel": "Guest of",
         "finished": "The roster can no longer be changed for a played or cancelled match."
       },
+      "candidates": {
+        "title": "Guest candidates",
+        "empty": "No one has proposed a guest yet.",
+        "proposer": "Proposed by",
+        "proposedAt": "Proposed",
+        "decidedAt": "Decided",
+        "approve": "Approve",
+        "reject": "Reject",
+        "reason": "Reason",
+        "approvalsOpen": "Approvals open {time}.",
+        "waitlistHint": "No spots left — approving adds the guest to the waiting list.",
+        "status": {
+          "pending": "Waiting for approval",
+          "approved": "Approved",
+          "rejected": "Not approved",
+          "withdrawn": "Withdrawn"
+        }
+      },
       "attendance": {
         "title": "Attendance",
         "empty": "No confirmed players yet.",
