@@ -1,3 +1,10 @@
+export type CopyLocale = 'en' | 'he' | 'es'
+export const COPY_LOCALES = ['en', 'he', 'es'] as const
+
+export function copyVariants(build: (locale: CopyLocale) => string): Record<CopyLocale, string> {
+  return Object.fromEntries(COPY_LOCALES.map(locale => [locale, build(locale)])) as Record<CopyLocale, string>
+}
+
 export type CopyEvent = 'signup_open' | 'lock_reminder' | 'bill_ready'
 
 export type CopyInput = {
