@@ -9,21 +9,28 @@ function nameTag(person: BagPerson) {
   }
 }
 
-export default async function BagDutyPanel({ duty }: { duty: BagDutyView }) {
+export default async function BagDutyPanel({ duty, holder }: { duty: BagDutyView | null; holder: BagPerson | null }) {
   const t = await getTranslations('match')
-  const taker = duty.actual ?? duty.assigned
+  const taker = duty ? (duty.actual ?? duty.assigned) : null
 
   return (
     <Card className="space-y-2">
       <h2 className="text-lg font-semibold text-ink">{t('bag.title')}</h2>
-      <p className="text-sm text-ink">
-        {duty.actual
-          ? t.rich('bag.actual', { name: nameTag(taker) })
-          : t.rich('bag.assigned', { name: nameTag(taker) })}
-      </p>
-      <p className="text-sm text-muted">
-        {duty.backup ? t.rich('bag.backup', { name: nameTag(duty.backup) }) : t('bag.noBackup')}
-      </p>
+      {holder && (
+        <p className="text-sm text-ink">{t.rich('bag.holder', { name: nameTag(holder) })}</p>
+      )}
+      {taker && (
+        <>
+          <p className="text-sm text-ink">
+            {duty?.actual
+              ? t.rich('bag.actual', { name: nameTag(taker) })
+              : t.rich('bag.assigned', { name: nameTag(taker) })}
+          </p>
+          <p className="text-sm text-muted">
+            {duty?.backup ? t.rich('bag.backup', { name: nameTag(duty.backup) }) : t('bag.noBackup')}
+          </p>
+        </>
+      )}
     </Card>
   )
 }

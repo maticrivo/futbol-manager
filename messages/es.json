@@ -132,7 +132,8 @@
       "actual": "Lo llevó: <name></name>",
       "noBackup": "—",
       "takerIcon": "Se lleva el bolso",
-      "backupIcon": "Suplente"
+      "backupIcon": "Suplente",
+      "holder": "Actualmente tiene el bolso: <name></name>"
     }
   },
   "queue": {
@@ -392,6 +393,7 @@
         "waiting": "Disponible desde el inicio del partido.",
         "offRoster": "ya no está en la lista",
         "recordedLabel": "Registrado:",
+        "holder": "Actualmente tiene el bolso:",
         "noDraw": "No se sorteó este partido.",
         "scheduled": "Sorteo automático: {time}.",
         "drawNow": "Sortear ahora",

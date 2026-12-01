@@ -50,7 +50,7 @@ export default async function Home() {
   return (
     <main key={match.id} className="mx-auto w-full max-w-3xl space-y-4 px-4 py-8 pb-28 md:pb-8 text-start">
       <MatchCard match={match} phase={phase} spotsLeft={spotsLeft} response={responseChip(view)} />
-      {view.bagDuty && <BagDutyPanel duty={view.bagDuty} />}
+      {(view.bagDuty || view.bagHolder) && <BagDutyPanel duty={view.bagDuty} holder={view.bagHolder} />}
       {phase !== 'played' && phase !== 'cancelled' && (
         <Countdown
           renderedAt={now.toISOString()}

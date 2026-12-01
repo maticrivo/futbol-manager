@@ -22,7 +22,7 @@ function PersonLine({ label, person, muted = false }: { label: string; person: B
   )
 }
 
-export default function BagDutyForm({ matchId, assigned, backup, actual, members, disabled, canDraw, drawAt }: {
+export default function BagDutyForm({ matchId, assigned, backup, actual, members, disabled, canDraw, drawAt, holder }: {
   matchId: number
   assigned: BagPerson | null
   backup: BagPerson | null
@@ -31,6 +31,7 @@ export default function BagDutyForm({ matchId, assigned, backup, actual, members
   disabled: boolean
   canDraw: boolean
   drawAt: string
+  holder: BagPerson | null
 }) {
   const t = useTranslations()
   const [state, formAction] = useActionState(recordBagDutyAction, null)
@@ -39,6 +40,13 @@ export default function BagDutyForm({ matchId, assigned, backup, actual, members
   return (
     <Card variant="default" padding="lg" className="space-y-4">
       <h2 className="text-xl font-semibold text-ink">{t('admin.match.bag.title')}</h2>
+
+      {holder && (
+        <p className="text-sm text-ink">
+          {t('admin.match.bag.holder')}{' '}
+          <MemberName name={holder.name} nickname={holder.nickname} />
+        </p>
+      )}
 
       <div className="space-y-1">
         {assigned ? (

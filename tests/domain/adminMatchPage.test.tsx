@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { prerender } from 'react-dom/static'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { entries, matches } from '@/db/schema'
+import { bagDuties, entries, matches } from '@/db/schema'
 import { eq } from 'drizzle-orm'
 import { createMatchForDate } from '@/domain/matches'
 import { createMember } from '@/domain/members'
@@ -24,7 +24,7 @@ vi.mock('@/db', async importOriginal => ({
 }))
 // The admin forms are covered elsewhere; this test is about the response lists.
 for (const form of [
-  'AdminRoster', 'AttendanceList', 'BagDutyForm', 'CancelMatchForm', 'CopyMessage', 'DeleteMatchForm', 'GuestPayments',
+  'AdminRoster', 'AttendanceList', 'CancelMatchForm', 'CopyMessage', 'DeleteMatchForm', 'GuestPayments',
 ]) {
   vi.doMock(`@/components/${form}`, () => ({ default: () => null }))
 }
@@ -33,6 +33,14 @@ let editFormProps: Record<string, unknown> | null = null
 vi.doMock('@/components/EditMatchForm', () => ({
   default: (props: Record<string, unknown>) => {
     editFormProps = props
+    return null
+  },
+}))
+
+let bagFormProps: Record<string, unknown> | null = null
+vi.doMock('@/components/BagDutyForm', () => ({
+  default: (props: Record<string, unknown>) => {
+    bagFormProps = props
     return null
   },
 }))
@@ -48,6 +56,8 @@ const open = new Date('2027-03-27T10:00:00Z')
 beforeEach(async () => {
   await resetDb()
   vi.clearAllMocks()
+  bagFormProps = null
+  editFormProps = null
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(open)
 })
@@ -80,4 +90,19 @@ it('lists who is not going and who has not answered', async () => {
   const html = await renderHtml(await AdminMatchPage({ params: Promise.resolve({ id: String(match.id) }) }))
   expect(html).toContain('Diego Declined')
   expect(html).toContain('Nadia Unanswered')
+})
+
+it('passes the previous taker as the current holder to the bag card', async () => {
+  const previous = await createMatchForDate(testDb, '2027-03-23')
+  const match = await createMatchForDate(testDb, '2027-03-30')
+  const admin = (await createMember(testDb, { name: 'Boss', role: 'admin' })).member
+  const { member: holder } = await createMember(testDb, { name: 'Holder' })
+  await testDb.insert(bagDuties).values({
+    matchId: previous.id, assignedMemberId: holder.id, assignedAt: previous.kickoffAt,
+  })
+  vi.mocked(requireAdmin).mockResolvedValue(admin)
+
+  const { default: AdminMatchPage } = await import('@/app/admin/matches/[id]/page')
+  await renderHtml(await AdminMatchPage({ params: Promise.resolve({ id: String(match.id) }) }))
+  expect(bagFormProps?.holder).toEqual({ memberId: holder.id, name: 'Holder', nickname: null })
 })

@@ -132,7 +132,8 @@
       "actual": "Took it: <name></name>",
       "noBackup": "—",
       "takerIcon": "Takes the bag",
-      "backupIcon": "Backup"
+      "backupIcon": "Backup",
+      "holder": "Currently has the bag: <name></name>"
     }
   },
   "queue": {
@@ -392,6 +393,7 @@
         "waiting": "Available from kickoff.",
         "offRoster": "no longer on roster",
         "recordedLabel": "Recorded:",
+        "holder": "Currently has the bag:",
         "noDraw": "No draw ran for this match.",
         "scheduled": "Draws automatically: {time}.",
         "drawNow": "Draw now",

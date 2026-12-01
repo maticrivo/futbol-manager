@@ -187,12 +187,13 @@ export default async function AdminMatchPage({ params }: { params: Promise<{ id:
 
       <AttendanceList matchId={current.id} attendees={attendees} disabled={current.status === 'cancelled'} />
 
-      {(canRecordBag || canDraw) && (
+      {(canRecordBag || canDraw || view.bagHolder !== null) && (
         <BagDutyForm
           matchId={current.id}
           assigned={bagDuty?.assigned ?? null}
           backup={bagDuty?.backup ?? null}
           actual={bagDuty?.actual ?? null}
+          holder={view.bagHolder}
           members={bagTakerOptions(
             roster.filter(e => e.kind === 'member' && e.memberId).map(e => ({ id: e.memberId!, name: e.memberName ?? '' })),
             bagDuty?.actual ?? null,

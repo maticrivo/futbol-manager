@@ -132,7 +132,8 @@
       "actual": "לקח בפועל: <name></name>",
       "noBackup": "—",
       "takerIcon": "לוקח את התיק",
-      "backupIcon": "גיבוי"
+      "backupIcon": "גיבוי",
+      "holder": "כרגע עם התיק: <name></name>"
     }
   },
   "queue": {
@@ -392,6 +393,7 @@
         "waiting": "זמין מהשריקה.",
         "offRoster": "לא ברשימה",
         "recordedLabel": "נרשם:",
+        "holder": "כרגע עם התיק:",
         "noDraw": "לא בוצעה הגרלה למשחק.",
         "scheduled": "הגרלה אוטומטית: {time}.",
         "drawNow": "הגרל עכשיו",

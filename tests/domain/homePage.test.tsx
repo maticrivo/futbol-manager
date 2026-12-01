@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { prerender } from 'react-dom/static'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { entries, users } from '@/db/schema'
+import { bagDuties, entries, users } from '@/db/schema'
 import { createMatchForDate } from '@/domain/matches'
 import { createMember, type Member } from '@/domain/members'
 import { requireMember } from '@/lib/auth'
@@ -118,4 +118,14 @@ it.each([
     })
   }
   expect(intents(await render(viewer))).toEqual([...desktop, ...queue, ...mobile])
+})
+
+it('shows who currently has the bag from the previous match, even before the draw', async () => {
+  const { viewer } = await scenario()
+  const previous = await createMatchForDate(testDb, '2027-03-23')
+  const { member: holder } = await createMember(testDb, { name: 'Holder' })
+  await testDb.insert(bagDuties).values({
+    matchId: previous.id, assignedMemberId: holder.id, assignedAt: previous.kickoffAt,
+  })
+  expect(await render(viewer)).toContain('bag.holder')
 })
