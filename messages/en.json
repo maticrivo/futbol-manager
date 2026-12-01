@@ -475,6 +475,7 @@
     "NOT_PENDING": "Only pending members can be linked.",
     "TARGET_NOT_ACTIVE": "Choose an active member.",
     "SAME_MEMBER": "Choose a different member.",
-    "NOT_DECLINED": "Your answer is no longer “Not going”."
+    "NOT_DECLINED": "Your answer is no longer “Not going”.",
+    "CANDIDATE_NOT_PENDING": "This candidate has already been decided."
   }
 }

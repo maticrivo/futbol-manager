@@ -475,6 +475,7 @@
     "NOT_PENDING": "Solo se pueden vincular miembros pendientes.",
     "TARGET_NOT_ACTIVE": "Elegí un miembro activo.",
     "SAME_MEMBER": "Elegí un miembro diferente.",
-    "NOT_DECLINED": "Tu respuesta ya no es «No voy»."
+    "NOT_DECLINED": "Tu respuesta ya no es «No voy».",
+    "CANDIDATE_NOT_PENDING": "Este candidato ya fue decidido."
   }
 }
