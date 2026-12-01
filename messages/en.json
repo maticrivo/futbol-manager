@@ -102,11 +102,24 @@
     "decline": "Not going",
     "notSure": "Not sure yet",
     "guests": "Guests",
-    "guestWaitlistHint": "The match is full, so new guests join the waiting list.",
-    "guestName": "Guest name",
-    "guestNamePlaceholder": "Guest full name",
-    "addGuest": "Add guest",
     "removeGuest": "Remove guest",
+    "candidates": {
+      "title": "Guest candidates",
+      "hint": "Propose a guest. An admin reviews every candidate before they join.",
+      "name": "Guest name",
+      "namePlaceholder": "Guest full name",
+      "propose": "Propose guest",
+      "withdraw": "Withdraw proposal",
+      "empty": "You have not proposed any guests yet.",
+      "status": {
+        "pending": "Waiting for approval",
+        "approved": "Approved",
+        "onRoster": "On the roster",
+        "onWaitlist": "On the waiting list",
+        "rejected": "Not approved",
+        "withdrawn": "Withdrawn"
+      }
+    },
     "countdown": {
       "signup": "Sign-ups open in",
       "guest": "Guest sign-ups open in",

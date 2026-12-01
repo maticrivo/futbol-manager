@@ -4,7 +4,7 @@ import { and, eq } from 'drizzle-orm'
 import { revalidatePath } from 'next/cache'
 import { getDb, type Db } from '@/db'
 import { entries } from '@/db/schema'
-import { addGuest, clearDecline, decline, removeGuest, signup, withdraw } from '@/domain/entries'
+import { clearDecline, decline, removeGuest, signup, withdraw } from '@/domain/entries'
 import { advanceMatch } from '@/domain/lock'
 import { notifyLiveOffers } from '@/domain/notifications'
 import { claimOffer, joinQueue, leaveQueue } from '@/domain/queue'
@@ -89,15 +89,6 @@ export async function leaveQueueAction(_prev: ActionResult | null, formData: For
 
 export async function claimOfferAction(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
   return run(formData, { entry: ({ db, member, entryId, now }) => claimOffer(db, { memberId: member.id, entryId, now }) })
-}
-
-export async function addGuestAction(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
-  return run(formData, {
-    match: ({ db, member, matchId, now }) => {
-      const guestName = formData.get('guestName')
-      return addGuest(db, { hostMemberId: member.id, matchId, now, name: typeof guestName === 'string' ? guestName : '' })
-    },
-  })
 }
 
 export async function removeGuestAction(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {

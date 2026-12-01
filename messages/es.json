@@ -102,11 +102,24 @@
     "decline": "No voy",
     "notSure": "Todavía no sé",
     "guests": "Invitados",
-    "guestWaitlistHint": "El partido está lleno, así que las personas invitadas nuevas se suman a la lista de espera.",
-    "guestName": "Nombre de la persona invitada",
-    "guestNamePlaceholder": "Nombre completo de la persona invitada",
-    "addGuest": "Agregar invitado",
     "removeGuest": "Quitar invitado",
+    "candidates": {
+      "title": "Candidatos a invitado",
+      "hint": "Propón una persona invitada. Un administrador revisa cada candidatura antes de que se una.",
+      "name": "Nombre de la persona invitada",
+      "namePlaceholder": "Nombre completo de la persona invitada",
+      "propose": "Proponer invitado",
+      "withdraw": "Retirar propuesta",
+      "empty": "Todavía no has propuesto invitados.",
+      "status": {
+        "pending": "Pendiente de aprobación",
+        "approved": "Aprobado",
+        "onRoster": "En la lista",
+        "onWaitlist": "En la lista de espera",
+        "rejected": "No aprobado",
+        "withdrawn": "Retirado"
+      }
+    },
     "countdown": {
       "signup": "La inscripción abre en",
       "guest": "La inscripción de invitados abre en",

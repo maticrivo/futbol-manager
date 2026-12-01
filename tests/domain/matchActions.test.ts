@@ -2,7 +2,7 @@ import { eq } from 'drizzle-orm'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { revalidatePath } from 'next/cache'
 import { clearDeclineAction, declineAction, removeGuestAction, signupAction, withdrawAction } from '@/app/actions/match'
-import { addGuest, signup } from '@/domain/entries'
+import { signup } from '@/domain/entries'
 import { createMatchForDate, getMatch } from '@/domain/matches'
 import { createMember } from '@/domain/members'
 import { savePushSubscription } from '@/domain/notifications'
@@ -11,7 +11,7 @@ import { responseOf } from '@/domain/responses'
 import { requireMember } from '@/lib/auth'
 import { defaultTransport } from '@/lib/push'
 import { entries, matches, notificationLog } from '@/db/schema'
-import { resetDb, testDb } from '../db'
+import { resetDb, testDb, insertGuest } from '../db'
 
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
 vi.mock('@/lib/auth', () => ({ requireMember: vi.fn() }))
@@ -211,10 +211,9 @@ it('pushes a freed spot when a host removes a guest who holds one', async () => 
   const { member: waiter } = await createMember(testDb, { name: 'Waiter' })
   await savePushSubscription(testDb, { memberId: waiter.id, endpoint: 'https://push/waiter', p256dh: 'k', auth: 'a' })
   expect((await signup(testDb, { memberId: holder.id, matchId: match.id, now: match.signupOpensAt })).ok).toBe(true)
-  const guest = await addGuest(testDb, {
+  const guest = await insertGuest(testDb, {
     hostMemberId: holder.id, matchId: match.id, name: 'Dani', now: match.guestPhaseAt,
   })
-  if (!guest.ok) throw new Error(guest.code)
   const queued = await joinQueue(testDb, { memberId: waiter.id, matchId: match.id, now: match.guestPhaseAt })
   if (!queued.ok) throw new Error(queued.code)
 
@@ -223,7 +222,7 @@ it('pushes a freed spot when a host removes a guest who holds one', async () => 
   vi.useFakeTimers({ toFake: ['Date'] })
   try {
     vi.setSystemTime(actionTime)
-    expect(await removeGuestAction(null, form(match.id, guest.value.id))).toEqual({ ok: true })
+    expect(await removeGuestAction(null, form(match.id, guest.id))).toEqual({ ok: true })
   } finally {
     vi.useRealTimers()
   }

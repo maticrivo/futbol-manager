@@ -17,7 +17,7 @@ import {
 } from '@/app/actions/admin'
 import { bagDuties, charges, entries, guestPayments, matches, notificationLog } from '@/db/schema'
 import { ensureBagDuty } from '@/domain/bag'
-import { addGuest, signup } from '@/domain/entries'
+import { signup } from '@/domain/entries'
 import { lockMatch } from '@/domain/lock'
 import { createMember } from '@/domain/members'
 import { createMatchForDate, getMatch } from '@/domain/matches'
@@ -25,7 +25,7 @@ import { savePushSubscription, notifyBagDuty } from '@/domain/notifications'
 import { joinQueue } from '@/domain/queue'
 import { requireAdmin } from '@/lib/auth'
 import { defaultTransport } from '@/lib/push'
-import { resetDb, testDb } from '../db'
+import { resetDb, testDb, insertGuest } from '../db'
 
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
 vi.mock('@/lib/auth', () => ({ requireAdmin: vi.fn() }))
@@ -208,18 +208,17 @@ it('recordGuestPaymentAction then refundGuestPaymentAction', async () => {
   const admin = (await createMember(testDb, { name: 'Boss', role: 'admin' })).member
   const host = (await createMember(testDb, { name: 'Host' })).member
   const match = await createMatchForDate(testDb, '2027-03-30')
-  const guest = await addGuest(testDb, { hostMemberId: host.id, matchId: match.id, name: 'Guest', now: new Date('2027-03-29T12:00:00Z') })
-  if (!guest.ok) throw new Error(guest.code)
+  const guest = await insertGuest(testDb, { hostMemberId: host.id, matchId: match.id, name: 'Guest', now: new Date('2027-03-29T12:00:00Z') })
   vi.mocked(requireAdmin).mockResolvedValue(admin)
 
   const record = new FormData()
   record.set('matchId', String(match.id))
-  record.set('entryId', String(guest.value.id))
+  record.set('entryId', String(guest.id))
   record.set('amountShekels', '35.5')
   record.set('note', 'cash')
   expect(await recordGuestPaymentAction(null, record)).toEqual({ ok: true })
 
-  const [payment] = await testDb.select().from(guestPayments).where(eq(guestPayments.entryId, guest.value.id))
+  const [payment] = await testDb.select().from(guestPayments).where(eq(guestPayments.entryId, guest.id))
   expect(payment).toMatchObject({ kind: 'payment', amountAgorot: 3550 })
 
   const refund = new FormData()
@@ -227,7 +226,7 @@ it('recordGuestPaymentAction then refundGuestPaymentAction', async () => {
   refund.set('guestPaymentId', String(payment.id))
   expect(await refundGuestPaymentAction(null, refund)).toEqual({ ok: true })
 
-  const rows = await testDb.select().from(guestPayments).where(eq(guestPayments.entryId, guest.value.id))
+  const rows = await testDb.select().from(guestPayments).where(eq(guestPayments.entryId, guest.id))
   expect(rows).toHaveLength(2)
   expect(rows[1]).toMatchObject({ kind: 'refund', amountAgorot: -3550, refundOfId: payment.id })
 })

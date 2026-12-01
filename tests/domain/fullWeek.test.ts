@@ -8,12 +8,12 @@ import {
   recordPayment,
   setMonthlyExpense,
 } from '@/domain/billing'
-import { addGuest, signup, withdraw } from '@/domain/entries'
+import { signup, withdraw } from '@/domain/entries'
 import { lockMatch } from '@/domain/lock'
 import { createMatchForDate } from '@/domain/matches'
 import { createMember } from '@/domain/members'
 import { claimOffer, joinQueue } from '@/domain/queue'
-import { resetDb, testDb } from '../db'
+import { resetDb, testDb, insertGuest } from '../db'
 
 beforeEach(resetDb)
 
@@ -52,9 +52,8 @@ it('runs one full week and settles the month', async () => {
   const saturday = new Date('2027-03-27T10:00:00Z')
   for (const p of people.slice(0, 13)) await signup(testDb, { memberId: p.id, matchId: match.id, now: saturday })
   const monday = new Date('2027-03-29T11:00:00Z')
-  const guest = await addGuest(testDb, { hostMemberId: people[2].id, matchId: match.id, name: 'Dani', now: monday })
-  expect(guest.ok).toBe(true)
-  if (!guest.ok) throw new Error('guest not created')
+  const guest = await insertGuest(testDb, { hostMemberId: people[2].id, matchId: match.id, name: 'Dani', now: monday })
+  expect(guest.kind).toBe('guest')
   for (const p of people.slice(13, 15)) await joinQueue(testDb, { memberId: p.id, matchId: match.id, now: monday })
 
   const leaving = await withdraw(testDb, { entryId: await confirmedEntryId(match.id, people[0].id), actorMemberId: people[0].id, now: monday })
@@ -64,7 +63,7 @@ it('runs one full week and settles the month', async () => {
 
   const tuesdayLock = new Date('2027-03-30T11:00:00Z')
   await lockMatch(testDb, match.id, tuesdayLock)
-  await recordGuestPayment(testDb, { actorId: admin.id, entryId: guest.value.id, amountAgorot: 3500, paidAt: tuesdayLock })
+  await recordGuestPayment(testDb, { actorId: admin.id, entryId: guest.id, amountAgorot: 3500, paidAt: tuesdayLock })
   await recordPayment(testDb, { actorId: admin.id, memberId: people[1].id, amountAgorot: 3500, paidAt: tuesdayLock, method: 'paybox' })
   await setMonthlyExpense(testDb, { actorId: admin.id, month: '2027-03', fieldCostAgorot: 20000 })
 
@@ -88,7 +87,7 @@ it('runs one full week and settles the month', async () => {
   const [guestEntry] = await testDb
     .select()
     .from(entries)
-    .where(eq(entries.id, guest.value.id))
+    .where(eq(entries.id, guest.id))
   expect(guestEntry).toBeDefined()
   expect(guestEntry.status).toBe('confirmed')
 })

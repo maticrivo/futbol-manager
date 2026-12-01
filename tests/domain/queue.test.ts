@@ -1,11 +1,11 @@
 import { and, eq } from 'drizzle-orm'
 import { beforeEach, expect, it } from 'vitest'
-import { testDb, resetDb } from '../db'
+import { testDb, resetDb, insertGuest } from '../db'
 import { waitForLockWait } from '../lock-wait'
 import { entries, matches, users as memberRows } from '@/db/schema'
 import { createMatchForDate } from '@/domain/matches'
 import { claimOffer, joinQueue, leaveQueue, expireOffers, offerNext } from '@/domain/queue'
-import { addGuest, decline, freeSpots, removeGuest, signup, withdraw } from '@/domain/entries'
+import { decline, freeSpots, removeGuest, signup, withdraw } from '@/domain/entries'
 
 const now = new Date('2027-03-27T10:00:00Z')
 const guestOpen = new Date('2027-03-29T11:00:00Z')
@@ -107,54 +107,50 @@ it('queues a guest when an offer already reserves the free spot', async () => {
   const { match, members } = await setup(13)
   const hostMemberId = members[0].id
   const guestInput = { hostMemberId, matchId: match.id, now: guestOpen }
-  const guest = await addGuest(testDb, { ...guestInput, name: 'Dani' })
-  if (!guest.ok) throw new Error(guest.code)
+  const guest = await insertGuest(testDb, { ...guestInput, name: 'Dani' })
   expect((await joinQueue(testDb, { memberId: members[14].id, matchId: match.id, now: guestOpen })).ok).toBe(true)
 
   expect((await removeGuest(testDb, {
-    entryId: guest.value.id, actorMemberId: hostMemberId, now: guestOpen,
+    entryId: guest.id, actorMemberId: hostMemberId, now: guestOpen,
   })).ok).toBe(true)
   expect((await pendingOffer(match.id))?.memberId).toBe(members[14].id)
-  expect(await addGuest(testDb, { ...guestInput, name: 'Eli' })).toMatchObject({
-    ok: true, value: { kind: 'guest', guestName: 'Eli', status: 'queued' },
+  expect(await insertGuest(testDb, { ...guestInput, name: 'Eli' })).toMatchObject({
+    kind: 'guest', guestName: 'Eli', status: 'queued',
   })
 })
 
 it('offers a freed spot to a queued guest and the host claims it in their place', async () => {
   const { match, members } = await setup(14)
   const hostMemberId = members[0].id
-  const guest = await addGuest(testDb, { hostMemberId, matchId: match.id, name: 'Dani', now: guestOpen })
-  if (!guest.ok) throw new Error(guest.code)
-  expect(guest.value.status).toBe('queued')
+  const guest = await insertGuest(testDb, { hostMemberId, matchId: match.id, name: 'Dani', now: guestOpen })
+  expect(guest.status).toBe('queued')
 
   await withdraw(testDb, { entryId: await entryId(match.id, hostMemberId), actorMemberId: hostMemberId, now: guestOpen })
   const offer = await pendingOffer(match.id)
-  expect(offer).toMatchObject({ id: guest.value.id, kind: 'guest', guestName: 'Dani', status: 'offered' })
+  expect(offer).toMatchObject({ id: guest.id, kind: 'guest', guestName: 'Dani', status: 'offered' })
 
   const later = new Date(guestOpen.getTime() + 60_000)
-  expect(await claimOffer(testDb, { entryId: guest.value.id, memberId: members[1].id, now: later }))
+  expect(await claimOffer(testDb, { entryId: guest.id, memberId: members[1].id, now: later }))
     .toEqual({ ok: false, code: 'NOT_OWNER' })
-  expect(await claimOffer(testDb, { entryId: guest.value.id, memberId: hostMemberId, now: later })).toMatchObject({
-    ok: true, value: { id: guest.value.id, kind: 'guest', status: 'confirmed', offeredAt: null, offerExpiresAt: null },
+  expect(await claimOffer(testDb, { entryId: guest.id, memberId: hostMemberId, now: later })).toMatchObject({
+    ok: true, value: { id: guest.id, kind: 'guest', status: 'confirmed', offeredAt: null, offerExpiresAt: null },
   })
 })
 
 it('lets a host remove a queued or offered guest and passes the offer on', async () => {
   const { match, members } = await setup(14)
   const hostMemberId = members[0].id
-  const queued = await addGuest(testDb, { hostMemberId, matchId: match.id, name: 'Queued', now: guestOpen })
-  if (!queued.ok) throw new Error(queued.code)
+  const queued = await insertGuest(testDb, { hostMemberId, matchId: match.id, name: 'Queued', now: guestOpen })
   expect(await removeGuest(testDb, {
-    entryId: queued.value.id, actorMemberId: hostMemberId, now: guestOpen,
+    entryId: queued.id, actorMemberId: hostMemberId, now: guestOpen,
   })).toMatchObject({ ok: true, value: { status: 'removed' } })
 
-  const offered = await addGuest(testDb, { hostMemberId, matchId: match.id, name: 'Offered', now: guestOpen })
-  if (!offered.ok) throw new Error(offered.code)
+  const offered = await insertGuest(testDb, { hostMemberId, matchId: match.id, name: 'Offered', now: guestOpen })
   await withdraw(testDb, { entryId: await entryId(match.id, hostMemberId), actorMemberId: hostMemberId, now: guestOpen })
-  expect((await pendingOffer(match.id))?.id).toBe(offered.value.id)
+  expect((await pendingOffer(match.id))?.id).toBe(offered.id)
 
   expect(await removeGuest(testDb, {
-    entryId: offered.value.id, actorMemberId: hostMemberId, now: guestOpen,
+    entryId: offered.id, actorMemberId: hostMemberId, now: guestOpen,
   })).toMatchObject({ ok: true, value: { status: 'removed' } })
   expect(await pendingOffers(match.id)).toEqual([])
 })

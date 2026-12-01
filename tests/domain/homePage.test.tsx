@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { prerender } from 'react-dom/static'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { entries, users } from '@/db/schema'
+import { entries, guestCandidates, users } from '@/db/schema'
 import { createMatchForDate } from '@/domain/matches'
 import { createMember, type Member } from '@/domain/members'
 import { requireMember } from '@/lib/auth'
@@ -77,6 +77,40 @@ async function scenario({ full = false, declined = true } = {}) {
   return { match, admin, viewer }
 }
 
+it('shows the candidate card from signup open with only the viewer’s candidates', async () => {
+  const { match, viewer } = await scenario()
+  const { member: other } = await createMember(testDb, { name: 'Other' })
+  await testDb.insert(guestCandidates).values([
+    { matchId: match.id, proposerMemberId: viewer.id, guestName: 'My Guest' },
+    { matchId: match.id, proposerMemberId: other.id, guestName: 'Other Guest' },
+  ])
+
+  const html = await render(viewer)
+  expect(html).toContain('My Guest')
+  expect(html).not.toContain('Other Guest')
+  expect(html).toContain('candidates.title')
+  expect(intents(html)).toContain('proposeCandidate')
+})
+
+it('hides the proposal form after lock but keeps the member’s candidates', async () => {
+  const { match, viewer } = await scenario()
+  await testDb.insert(guestCandidates).values({
+    matchId: match.id, proposerMemberId: viewer.id, guestName: 'My Guest',
+  })
+  vi.setSystemTime(new Date('2027-03-30T12:00:00Z'))
+
+  const html = await render(viewer)
+  expect(html).not.toContain('proposeCandidate')
+  expect(html).toContain('My Guest')
+  expect(intents(html)).toContain('withdrawCandidate')
+})
+
+it('hides the candidate card before signup opens', async () => {
+  const { viewer } = await scenario()
+  vi.setSystemTime(new Date('2027-03-26T05:00:00Z'))
+  expect(await render(viewer)).not.toContain('candidates.title')
+})
+
 it('shows who is not going and who has not answered to every member', async () => {
   const { admin, viewer } = await scenario()
 
@@ -99,17 +133,18 @@ it('shows the empty not-going list while answers are open, and hides it before',
   expect(await render(viewer)).not.toMatch(/>notGoing</)
 })
 
-// Document order: desktop answer actions, then the waiting-list card, then the mobile bar.
-// The mobile bar repeats the answer actions; on desktop, Join stays only in the waiting-list card.
+// Document order: desktop answer actions, then the waiting-list card, then the candidate
+// card, then the mobile bar. The mobile bar repeats the answer actions; on desktop,
+// Join stays only in the waiting-list card.
 it.each([
-  ['unanswered', undefined, false, ['signup', 'decline'], [], ['signup', 'decline']],
-  ['confirmed', 'confirmed', false, ['withdraw'], [], ['withdraw']],
-  ['declined', 'declined', false, ['signup', 'undecided'], [], ['signup', 'undecided']],
-  ['unanswered on a full match', undefined, true, ['decline'], ['join'], ['join', 'decline']],
-  ['declined on a full match', 'declined', true, ['undecided'], ['join'], ['join', 'undecided']],
-  ['queued', 'queued', true, [], ['leave'], []],
-  ['offered', 'offered', true, [], ['claim', 'decline'], []],
-] as const)('offers the right answers to a %s member', async (_, status, full, desktop, queue, mobile) => {
+  ['unanswered', undefined, false, ['signup', 'decline'], [], 'proposeCandidate', ['signup', 'decline']],
+  ['confirmed', 'confirmed', false, ['withdraw'], [], 'proposeCandidate', ['withdraw']],
+  ['declined', 'declined', false, ['signup', 'undecided'], [], 'proposeCandidate', ['signup', 'undecided']],
+  ['unanswered on a full match', undefined, true, ['decline'], ['join'], 'proposeCandidate', ['join', 'decline']],
+  ['declined on a full match', 'declined', true, ['undecided'], ['join'], 'proposeCandidate', ['join', 'undecided']],
+  ['queued', 'queued', true, [], ['leave'], 'proposeCandidate', []],
+  ['offered', 'offered', true, [], ['claim', 'decline'], 'proposeCandidate', []],
+] as const)('offers the right answers to a %s member', async (_, status, full, desktop, queue, candidate, mobile) => {
   const { match, viewer } = await scenario({ full })
   if (status) {
     await testDb.insert(entries).values({
@@ -117,5 +152,5 @@ it.each([
       ...(status === 'offered' ? { offeredAt: open, offerExpiresAt: new Date(open.getTime() + 30 * 60_000) } : {}),
     })
   }
-  expect(intents(await render(viewer))).toEqual([...desktop, ...queue, ...mobile])
+  expect(intents(await render(viewer))).toEqual([...desktop, ...queue, candidate, ...mobile])
 })

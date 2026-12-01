@@ -2,9 +2,9 @@ import { and, eq } from 'drizzle-orm'
 import { beforeEach, expect, it } from 'vitest'
 import { auditLog, bagDuties, entries, matches, settings, users } from '@/db/schema'
 import { ensureBagDuty, getBagCredits, recordBagTaker, drawBagNow } from '@/domain/bag'
-import { addGuest, signup } from '@/domain/entries'
+import { signup } from '@/domain/entries'
 import { createMatchForDate } from '@/domain/matches'
-import { resetDb, testDb } from '../db'
+import { resetDb, testDb, insertGuest } from '../db'
 
 beforeEach(resetDb)
 
@@ -246,7 +246,7 @@ it('leaves no backup when only one member is signed up', async () => {
 it('ignores guests and cancelled matches', async () => {
   const match = await createMatchForDate(testDb, '2027-03-30')
   const [host] = await makeMembers('Host')
-  await addGuest(testDb, { hostMemberId: host, matchId: match.id, name: 'Guest', now: new Date('2027-03-29T12:00:00Z') })
+  await insertGuest(testDb, { hostMemberId: host, matchId: match.id, name: 'Guest', now: new Date('2027-03-29T12:00:00Z') })
   expect((await ensureBagDuty(testDb, { matchId: match.id, now: oneHourBefore(match.kickoffAt) })).duty).toBeNull()
 
   const other = await createMatchForDate(testDb, '2027-04-06')

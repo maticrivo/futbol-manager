@@ -1,11 +1,11 @@
 import { eq } from 'drizzle-orm'
 import { beforeEach, expect, it } from 'vitest'
 import { auditLog, matches } from '@/db/schema'
-import { addGuest, signup } from '@/domain/entries'
+import { signup } from '@/domain/entries'
 import { lockMatch } from '@/domain/lock'
 import { createMatchForDate, openSignupsNow, updateMatch, type UpdateMatchPatch } from '@/domain/matches'
 import { createMember } from '@/domain/members'
-import { resetDb, testDb } from '../db'
+import { resetDb, testDb, insertGuest } from '../db'
 
 beforeEach(resetDb)
 
@@ -189,8 +189,7 @@ it('counts guests toward the confirmed roster minimum', async () => {
   const a = (await createMember(testDb, { name: 'A' })).member
   const now = new Date('2027-03-27T10:00:00Z')
   await signup(testDb, { memberId: a.id, matchId: match.id, now })
-  const guest = await addGuest(testDb, { hostMemberId: a.id, matchId: match.id, name: 'G', now: new Date('2027-03-29T12:00:00Z') })
-  if (!guest.ok) throw new Error(guest.code)
+  await insertGuest(testDb, { hostMemberId: a.id, matchId: match.id, name: 'G', now: new Date('2027-03-29T12:00:00Z') })
 
   expect(await updateMatch(testDb, { actorId: admin.id, matchId: match.id, now, patch: { capacity: 2 } }))
     .toMatchObject({ ok: true })

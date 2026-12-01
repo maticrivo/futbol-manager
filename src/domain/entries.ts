@@ -177,30 +177,6 @@ export async function clearDecline(
   })
 }
 
-export async function addGuest(
-  db: Db,
-  { hostMemberId, matchId, name, now }: { hostMemberId: string; matchId: number; name: string; now: Date },
-): Promise<Result<Entry, 'GUEST_PHASE_CLOSED' | 'MATCH_LOCKED' | 'INVALID_NAME' | 'MATCH_CANCELLED'>> {
-  return db.transaction(async tx => {
-    const match = await lockMatch(tx, matchId)
-    if (match?.status === 'cancelled') return err('MATCH_CANCELLED')
-    if (!match || isLocked(match, now)) return err('MATCH_LOCKED')
-    if (now < match.guestPhaseAt) return err('GUEST_PHASE_CLOSED')
-    const guestName = name.trim()
-    if (!guestName) return err('INVALID_NAME')
-
-    // Guests wait in the same line as members when the match is full.
-    const status = await remainingSpots(tx, match) > 0 ? 'confirmed' : 'queued'
-    const [inserted] = await tx.insert(entries)
-      .values({
-        matchId, hostMemberId, guestName, kind: 'guest', memberId: null, status,
-        createdAt: now, updatedAt: now,
-      })
-      .returning({ id: entries.id })
-    return ok(await readEntry(tx, inserted.id))
-  })
-}
-
 export async function removeGuest(
   db: Db,
   { entryId, actorMemberId, asAdmin, now }: { entryId: number; actorMemberId: string; asAdmin?: boolean; now: Date },

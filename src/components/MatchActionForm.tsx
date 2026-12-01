@@ -3,9 +3,10 @@
 import { useActionState } from 'react'
 import { useTranslations } from 'next-intl'
 import {
-  addGuestAction, claimOfferAction, clearDeclineAction, declineAction, joinQueueAction, leaveQueueAction, removeGuestAction,
+  claimOfferAction, clearDeclineAction, declineAction, joinQueueAction, leaveQueueAction, removeGuestAction,
   signupAction, withdrawAction,
 } from '@/app/actions/match'
+import { proposeGuestCandidateAction, withdrawGuestCandidateAction } from '@/app/actions/guestCandidates'
 import { Button } from './ui/Button'
 import { Field } from './ui/Field'
 import { InlineMessage } from './ui/InlineMessage'
@@ -18,8 +19,9 @@ const actions = {
   join: joinQueueAction,
   leave: leaveQueueAction,
   claim: claimOfferAction,
-  addGuest: addGuestAction,
   removeGuest: removeGuestAction,
+  proposeCandidate: proposeGuestCandidateAction,
+  withdrawCandidate: withdrawGuestCandidateAction,
 }
 
 const labels = {
@@ -30,13 +32,19 @@ const labels = {
   join: 'queue.join',
   leave: 'queue.leave',
   claim: 'queue.claim',
-  addGuest: 'match.addGuest',
   removeGuest: 'match.removeGuest',
+  proposeCandidate: 'match.candidates.propose',
+  withdrawCandidate: 'match.candidates.withdraw',
 } as const
 
-type FormProps = { matchId: number } & (
-  | { intent: 'withdraw' | 'claim' | 'removeGuest'; entryId: number }
-  | { intent: 'signup' | 'join' | 'leave' | 'addGuest' | 'decline' | 'undecided'; entryId?: never }
+type FormProps = { matchId: number; candidateId?: number } & (
+  | { intent: 'withdraw' | 'claim' | 'removeGuest'; entryId: number; candidateId?: never }
+  | { intent: 'withdrawCandidate'; candidateId: number; entryId?: never }
+  | {
+    intent: 'signup' | 'join' | 'leave' | 'decline' | 'undecided' | 'proposeCandidate'
+    entryId?: never
+    candidateId?: never
+  }
 )
 
 function ActionError({ code }: { code: string | null }) {
@@ -49,13 +57,14 @@ function ActionError({ code }: { code: string | null }) {
   )
 }
 
-export default function MatchActionForm({ intent, matchId, entryId }: FormProps) {
+export default function MatchActionForm({ intent, matchId, entryId, candidateId }: FormProps) {
   const t = useTranslations()
   const [state, formAction] = useActionState(actions[intent], null)
 
   const isPrimary = intent === 'signup' || intent === 'claim'
-  // Red when the member gives something up (a spot, a place in line, a guest's spot).
-  const isDanger = intent === 'decline' || intent === 'withdraw' || intent === 'leave' || intent === 'removeGuest'
+  // Red when the member gives something up (a spot, a place in line, a guest's spot, a proposal).
+  const isDanger = intent === 'decline' || intent === 'withdraw' || intent === 'leave'
+    || intent === 'removeGuest' || intent === 'withdrawCandidate'
   // Taking back a "No voy" costs nothing, so it stays quiet.
   const isQuiet = intent === 'undecided'
 
@@ -76,15 +85,16 @@ export default function MatchActionForm({ intent, matchId, entryId }: FormProps)
     <form action={formAction} className="space-y-3">
       <input type="hidden" name="matchId" value={matchId} />
       {entryId !== undefined && <input type="hidden" name="entryId" value={entryId} />}
-      {intent === 'addGuest' && (
-        <Field label={t('match.guestName')}>
+      {candidateId !== undefined && <input type="hidden" name="candidateId" value={candidateId} />}
+      {intent === 'proposeCandidate' && (
+        <Field label={t('match.candidates.name')}>
           <input
             name="guestName"
             dir="auto"
             required
             maxLength={120}
             className="w-full rounded-[var(--radius-md)] border border-line bg-surface px-3 py-2 text-ink text-sm focus:outline-none focus:ring-2 focus:ring-focus"
-            placeholder={t('match.guestNamePlaceholder')}
+            placeholder={t('match.candidates.namePlaceholder')}
           />
         </Field>
       )}

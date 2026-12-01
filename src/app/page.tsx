@@ -1,7 +1,7 @@
 import { getTranslations } from 'next-intl/server'
 import { redirect } from 'next/navigation'
 import Countdown from '@/components/Countdown'
-import GuestForm from '@/components/GuestForm'
+import GuestCandidates from '@/components/GuestCandidates'
 import MatchCard from '@/components/MatchCard'
 import BagDutyPanel from '@/components/BagDutyPanel'
 import QueuePanel from '@/components/QueuePanel'
@@ -13,6 +13,7 @@ import { getDb } from '@/db'
 import { advanceMatch } from '@/domain/lock'
 import { getMatchView } from '@/domain/matchView'
 import { getUpcomingMatch } from '@/domain/matches'
+import { listMyGuestCandidates } from '@/domain/guestCandidates'
 import { listMatchResponses } from '@/domain/responses'
 import { answerActions, responseChip } from '@/lib/answers'
 import { requireMember } from '@/lib/auth'
@@ -44,6 +45,11 @@ export default async function Home() {
   ])
   const { match, phase, spotsLeft, roster, queue, queuePosition, myEntry, myQueueEntry, myOffer, guestOffers } = view
   const actions = answerActions(view)
+  const showCandidates = now >= match.signupOpensAt
+    && match.status !== 'played' && match.status !== 'cancelled'
+  const candidates = showCandidates
+    ? await listMyGuestCandidates(db, { matchId: match.id, memberId: member.id })
+    : []
 
   return (
     <main key={match.id} className="mx-auto w-full max-w-3xl space-y-4 px-4 py-8 pb-28 md:pb-8 text-start">
@@ -83,7 +89,14 @@ export default async function Home() {
         asAdmin={member.role === 'admin'}
       />
       <ResponsesPanel {...responses} showEmpty={phase === 'open' || phase === 'guest'} />
-      {phase === 'guest' && <GuestForm matchId={match.id} spotsLeft={spotsLeft} />}
+      {showCandidates && (
+        <GuestCandidates
+          matchId={match.id}
+          candidates={candidates}
+          canPropose={match.status === 'scheduled' && now < match.lockAt}
+          withdrawable={match.status !== 'played' && match.status !== 'cancelled'}
+        />
+      )}
       <MobileActionBar
         actions={actions}
         matchId={match.id}

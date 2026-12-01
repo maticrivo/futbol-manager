@@ -5,7 +5,7 @@ import type { Db } from '@/db'
 import * as schema from '@/db/schema'
 import { entries, matches, users } from '@/db/schema'
 import {
-  addGuest, clearDecline, confirmedCount, decline, freeSpots, pendingOfferCount, removeGuest, signup, withdraw,
+  clearDecline, confirmedCount, decline, freeSpots, pendingOfferCount, removeGuest, signup, withdraw,
 } from '@/domain/entries'
 import { createMatchForDate } from '@/domain/matches'
 import { getMatchView } from '@/domain/matchView'
@@ -70,38 +70,18 @@ it('frees a spot on withdrawal, lets the same member sign up again, and blocks w
   expect(await withdraw(testDb, { entryId, actorMemberId: memberId, now: after })).toEqual({ ok: false, code: 'LOCKED' })
 })
 
-it('opens guests only from Monday 14:00, confirms while there is room and queues when full', async () => {
-  const { match, made } = await setup(12)
-  const input = { hostMemberId: made[0].id, matchId: match.id, name: 'Dani' }
-  const early = new Date('2027-03-29T10:59:00Z')
-  expect(await addGuest(testDb, { ...input, now: early })).toEqual({ ok: false, code: 'GUEST_PHASE_CLOSED' })
-  expect(await addGuest(testDb, { ...input, name: ' Dani ', now: guestOpen })).toMatchObject({
-    ok: true, value: { kind: 'guest', status: 'confirmed', guestName: 'Dani', memberId: null, hostMemberId: made[0].id },
-  })
-  expect((await addGuest(testDb, { ...input, name: 'Eli', now: guestOpen })).ok).toBe(true)
-  expect(await addGuest(testDb, { ...input, name: 'TooLate', now: guestOpen })).toMatchObject({
-    ok: true, value: { kind: 'guest', status: 'queued', guestName: 'TooLate', memberId: null },
-  })
-  expect(await confirmedCount(testDb, match.id)).toBe(14)
-})
-
 it('lets a host remove their own guest but rejects a different member', async () => {
   const { match, made } = await setup()
-  const guest = await addGuest(testDb, { hostMemberId: made[0].id, matchId: match.id, name: 'Dani', now: guestOpen })
-  if (!guest.ok) throw new Error(guest.code)
-  const input = { entryId: guest.value.id, now: guestOpen }
+  const [guest] = await testDb.insert(entries).values({
+    matchId: match.id, hostMemberId: made[0].id, guestName: 'Dani', kind: 'guest', status: 'confirmed',
+  }).returning()
+  const input = { entryId: guest.id, now: guestOpen }
   expect(await removeGuest(testDb, { ...input, actorMemberId: made[1].id })).toEqual({ ok: false, code: 'NOT_OWNER' })
   expect(await removeGuest(testDb, { ...input, actorMemberId: made[0].id })).toMatchObject({
-    ok: true, value: { id: guest.value.id, status: 'removed' },
+    ok: true, value: { id: guest.id, status: 'removed' },
   })
   expect(await removeGuest(testDb, { ...input, actorMemberId: made[0].id })).toEqual({ ok: false, code: 'NOT_FOUND' })
   expect(await confirmedCount(testDb, match.id)).toBe(0)
-})
-
-it('rejects a whitespace-only guest name', async () => {
-  const { match, made } = await setup()
-  expect(await addGuest(testDb, { hostMemberId: made[0].id, matchId: match.id, name: ' \t ', now: guestOpen }))
-    .toEqual({ ok: false, code: 'INVALID_NAME' })
 })
 
 it('reserves spots for offered entries against the match capacity snapshot', async () => {
@@ -114,8 +94,6 @@ it('reserves spots for offered entries against the match capacity snapshot', asy
   expect(await pendingOfferCount(testDb, match.id)).toBe(1)
   expect(await freeSpots(testDb, match.id)).toBe(0)
   expect(await signup(testDb, { memberId: made[2].id, matchId: match.id, now })).toEqual({ ok: false, code: 'FULL' })
-  expect(await addGuest(testDb, { hostMemberId: made[0].id, matchId: match.id, name: 'Dani', now: guestOpen }))
-    .toMatchObject({ ok: true, value: { status: 'queued' } })
 })
 
 it('reads standalone free spots in one statement per call', async () => {
