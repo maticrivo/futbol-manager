@@ -4,6 +4,7 @@ import { bagDuties, entries, matches } from '@/db/schema'
 import { err, ok, type Result } from '@/lib/result'
 import { writeAudit } from './audit'
 import { lockAdminActor } from './charges'
+import { getSettings } from './settings'
 
 export type BagDuty = typeof bagDuties.$inferSelect
 
@@ -70,9 +71,9 @@ export function resolveBagDrawAt(
 
 export async function ensureBagDuty(
   db: Db,
-  input: { matchId: number; now: Date; random?: () => number },
+  input: { matchId: number; now: Date; random?: () => number; force?: boolean },
 ): Promise<BagDrawResult> {
-  const { matchId, now, random = Math.random } = input
+  const { matchId, now, random = Math.random, force = false } = input
 
   // One row per match: once it exists there is nothing to draw, and callers
   // (ticks and page loads) avoid rescanning the credit history.
@@ -83,10 +84,12 @@ export async function ensureBagDuty(
   if (!match) return { duty: null, created: false }
   if (match.status === 'cancelled' || match.status === 'played') return { duty: null, created: false }
 
-  // The draw window is [kickoff - 1h, kickoff): a tick that first sees the match
-  // at or after kickoff must not fabricate a late assignment.
-  const drawAt = match.kickoffAt.getTime() - 60 * 60_000
-  if (now.getTime() < drawAt) return { duty: null, created: false }
+  // The draw window is [drawAt, kickoff): a tick that first sees the match
+  // at or after kickoff must not fabricate a late assignment. A forced draw
+  // skips only the opening edge, for the admin's on-demand button.
+  const settings = await getSettings(db)
+  const drawAt = resolveBagDrawAt(match, settings)
+  if (!force && now.getTime() < drawAt.getTime()) return { duty: null, created: false }
   if (now.getTime() >= match.kickoffAt.getTime()) return { duty: null, created: false }
 
   const rows = await db

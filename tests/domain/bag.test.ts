@@ -1,6 +1,6 @@
 import { and, eq } from 'drizzle-orm'
 import { beforeEach, expect, it } from 'vitest'
-import { auditLog, bagDuties, entries, matches, users } from '@/db/schema'
+import { auditLog, bagDuties, entries, matches, settings, users } from '@/db/schema'
 import { ensureBagDuty, getBagCredits, recordBagTaker } from '@/domain/bag'
 import { addGuest, signup } from '@/domain/entries'
 import { createMatchForDate } from '@/domain/matches'
@@ -180,6 +180,48 @@ it('creates one row under concurrent draws and reports a single creation', async
   expect([a.created, b.created].filter(Boolean)).toHaveLength(1)
   expect(a.duty?.id).toBe(b.duty?.id)
   expect(await testDb.select().from(bagDuties)).toHaveLength(1)
+})
+
+it('moves the draw window with the global setting', async () => {
+  await testDb.insert(settings).values({ key: 'bagDrawMinutesBeforeKickoff', value: '180' })
+  const { matchId } = await signedUpMatch('2027-03-30', ['Ana'])
+  const kickoff = await kickoffOf(matchId)
+
+  expect((await ensureBagDuty(testDb, { matchId, now: new Date(kickoff.getTime() - 180 * 60_000 - 1) })).duty).toBeNull()
+  expect((await ensureBagDuty(testDb, { matchId, now: new Date(kickoff.getTime() - 180 * 60_000) })).created).toBe(true)
+})
+
+it('lets a per-match override settle the draw three hours before kickoff', async () => {
+  const { matchId } = await signedUpMatch('2027-03-30', ['Ana', 'Beto'])
+  const [match] = await testDb.select().from(matches).where(eq(matches.id, matchId))
+  const override = new Date(match.kickoffAt.getTime() - 3 * 60 * 60_000)
+  await testDb.update(matches).set({ bagDrawAt: override }).where(eq(matches.id, matchId))
+
+  expect((await ensureBagDuty(testDb, { matchId, now: new Date(override.getTime() - 1) })).duty).toBeNull()
+  expect((await ensureBagDuty(testDb, { matchId, now: override, random: () => 0 })).created).toBe(true)
+})
+
+it('waits for the roster lock even when the setting points earlier', async () => {
+  await testDb.insert(settings).values({ key: 'bagDrawMinutesBeforeKickoff', value: '1440' })
+  const { matchId } = await signedUpMatch('2027-03-30', ['Ana'])
+  const [match] = await testDb.select().from(matches).where(eq(matches.id, matchId))
+
+  expect((await ensureBagDuty(testDb, { matchId, now: new Date(match.lockAt.getTime() - 1) })).duty).toBeNull()
+  expect((await ensureBagDuty(testDb, { matchId, now: match.lockAt })).created).toBe(true)
+})
+
+it('forces a draw outside the window but never at or after kickoff', async () => {
+  const { matchId } = await signedUpMatch('2027-03-30', ['Ana'])
+  const kickoff = await kickoffOf(matchId)
+  const fourDaysBefore = new Date(kickoff.getTime() - 4 * 24 * 60 * 60_000)
+
+  expect((await ensureBagDuty(testDb, { matchId, now: fourDaysBefore })).duty).toBeNull()
+  expect((await ensureBagDuty(testDb, { matchId, now: fourDaysBefore, force: true })).created).toBe(true)
+
+  const other = await createMatchForDate(testDb, '2027-04-06')
+  const [otherMember] = await makeMembers('Caro')
+  await testDb.insert(entries).values({ matchId: other.id, memberId: otherMember, kind: 'member', status: 'confirmed' })
+  expect((await ensureBagDuty(testDb, { matchId: other.id, now: other.kickoffAt, force: true })).duty).toBeNull()
 })
 
 it('never draws twice, even if the assignee leaves the roster', async () => {
