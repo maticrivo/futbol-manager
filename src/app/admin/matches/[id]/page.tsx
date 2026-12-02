@@ -6,10 +6,8 @@ import { and, eq, inArray } from 'drizzle-orm'
 import { DateTime } from 'luxon'
 import AdminGuestCandidates from '@/components/AdminGuestCandidates'
 import AdminRoster from '@/components/AdminRoster'
-import AttendanceList from '@/components/AttendanceList'
 import BagDutyForm from '@/components/BagDutyForm'
 import CancelMatchForm from '@/components/CancelMatchForm'
-import DeleteMatchForm from '@/components/DeleteMatchForm'
 import LocalizedCopyMessage from '@/components/LocalizedCopyMessage'
 import EditMatchForm from '@/components/EditMatchForm'
 import GuestPayments from '@/components/GuestPayments'
@@ -18,7 +16,6 @@ import { getDb } from '@/db'
 import { entries } from '@/db/schema'
 import { listGuestPayments, type MatchGuestPayment } from '@/domain/billing'
 import { resolveBagDrawAt } from '@/domain/bag'
-import { listMatchCharges } from '@/domain/charges'
 import { advanceMatch } from '@/domain/lock'
 import { listMembers } from '@/domain/members'
 import { listGuestCandidates } from '@/domain/guestCandidates'
@@ -52,12 +49,11 @@ export default async function AdminMatchPage({ params }: { params: Promise<{ id:
   await advanceMatch(db, match.id, now)
 
   const [
-    view, responses, members, charges, guestPayments, candidates, settings, locale, t, tm,
+    view, responses, members, guestPayments, candidates, settings, locale, t, tm,
   ] = await Promise.all([
     getMatchView(db, { matchId: match.id, memberId: admin.id, now }),
     listMatchResponses(db, { matchId: match.id, viewer: admin, now }),
     listMembers(db),
-    listMatchCharges(db, match.id),
     listGuestPayments(db, match.id),
     listGuestCandidates(db, match.id),
     getSettings(db),
@@ -103,24 +99,16 @@ export default async function AdminMatchPage({ params }: { params: Promise<{ id:
   const occupiedIds = new Set(occupied.flatMap(row => (row.memberId === null ? [] : [row.memberId])))
   const addableMembers = members
     .filter(member => member.status === 'active' && !occupiedIds.has(member.id))
-    .map(member => ({ id: member.id, name: member.name }))
+    .map(member => ({ id: member.id, name: member.nickname?.trim() || member.name }))
 
-  const chargeByMember = new Map(charges.map(charge => [charge.memberId, charge]))
-  const rosterRows = roster.map(entry => {
-    const charge = entry.memberId !== null ? chargeByMember.get(entry.memberId) : undefined
-    return {
-      entryId: entry.id,
-      memberId: entry.memberId,
-      name: entry.kind === 'guest' ? (entry.guestName ?? '') : (entry.memberName ?? ''),
-      hostName: entry.kind === 'guest' ? entry.hostName : null,
-      kind: entry.kind,
-      charge: charge ? {
-        id: charge.id,
-        amount: formatMoney(charge.amountAgorot, locale),
-        status: charge.status,
-      } : null,
-    }
-  })
+  const rosterRows = roster.map(entry => ({
+    entryId: entry.id,
+    memberId: entry.memberId,
+    name: entry.kind === 'guest' ? (entry.guestName ?? '') : (entry.memberNickname?.trim() || entry.memberName || ''),
+    hostName: entry.kind === 'guest' ? entry.hostName : null,
+    kind: entry.kind,
+    attended: entry.attended,
+  }))
 
   const candidateRows = candidates.map(candidate => ({
     id: candidate.id,
@@ -130,12 +118,6 @@ export default async function AdminMatchPage({ params }: { params: Promise<{ id:
     status: candidate.status,
     entryStatus: candidate.entryStatus,
     decidedAt: candidate.decidedAt ? formatMatchDate(candidate.decidedAt, locale) : null,
-  }))
-
-  const attendees = roster.map(entry => ({
-    entryId: entry.id,
-    name: entry.kind === 'guest' ? (entry.guestName ?? '') : (entry.memberName ?? ''),
-    attended: entry.attended,
   }))
 
   const paymentsByEntry = new Map<number, MatchGuestPayment[]>()
@@ -187,16 +169,17 @@ export default async function AdminMatchPage({ params }: { params: Promise<{ id:
           <Button asChild variant="outline" size="sm">
             <Link href="/admin">{t('match.back')}</Link>
           </Button>
-          <DeleteMatchForm matchId={current.id} redirectTo="/admin" />
         </div>
       </Card>
 
-      <Card variant="default" padding="lg" className="space-y-4">
-        <h2 className="text-xl font-semibold text-ink">{t('match.copy.title')}</h2>
-        <LocalizedCopyMessage variants={signupCopies} defaultLocale={locale} label={t('match.copy.button')} />
-      </Card>
+      {current.status !== 'played' && (
+        <Card variant="default" padding="lg" className="space-y-4">
+          <h2 className="text-xl font-semibold text-ink">{t('match.copy.title')}</h2>
+          <LocalizedCopyMessage variants={signupCopies} defaultLocale={locale} label={t('match.copy.button')} />
+        </Card>
+      )}
 
-      {current.status !== 'cancelled' && (
+      {!finished && (
         <Card variant="default" padding="lg" className="space-y-4">
           <h2 className="text-xl font-semibold text-ink">{t('match.copy.rosterTitle')}</h2>
           <LocalizedCopyMessage variants={rosterCopies} defaultLocale={locale} label={t('match.copy.rosterButton')} />
@@ -221,7 +204,7 @@ export default async function AdminMatchPage({ params }: { params: Promise<{ id:
         canOpenSignups={canOpenSignups}
       />
 
-      <AdminRoster matchId={current.id} rows={rosterRows} members={addableMembers} locked={locked} disabled={finished} takerMemberId={bagTakerId} backupMemberId={bagBackupId} />
+      <AdminRoster matchId={current.id} rows={rosterRows} members={addableMembers} locked={locked} disabled={finished} attendanceDisabled={current.status === 'cancelled'} takerMemberId={bagTakerId} backupMemberId={bagBackupId} />
 
       {(candidates.length > 0 || (now >= current.signupOpensAt && !finished)) && (
         <AdminGuestCandidates
@@ -236,8 +219,6 @@ export default async function AdminMatchPage({ params }: { params: Promise<{ id:
       )}
 
       <ResponsesPanel {...responses} showEmpty={phase === 'open' || phase === 'guest'} />
-
-      <AttendanceList matchId={current.id} attendees={attendees} disabled={current.status === 'cancelled'} />
 
       {(canRecordBag || canDraw || holderForThisMatch !== null) && (
         <BagDutyForm

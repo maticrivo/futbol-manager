@@ -24,11 +24,17 @@ vi.mock('@/db', async importOriginal => ({
   getDb: () => testDb,
 }))
 // The admin forms are covered elsewhere; this test is about the response lists.
-for (const form of [
-  'AdminRoster', 'AttendanceList', 'CancelMatchForm', 'CopyMessage', 'DeleteMatchForm', 'GuestPayments',
-]) {
+for (const form of ['CancelMatchForm', 'CopyMessage', 'GuestPayments']) {
   vi.doMock(`@/components/${form}`, () => ({ default: () => null }))
 }
+
+let rosterProps: Record<string, unknown> | null = null
+vi.doMock('@/components/AdminRoster', () => ({
+  default: (props: Record<string, unknown>) => {
+    rosterProps = props
+    return null
+  },
+}))
 
 let editFormProps: Record<string, unknown> | null = null
 vi.doMock('@/components/EditMatchForm', () => ({
@@ -77,6 +83,7 @@ beforeEach(async () => {
   candidateProps = null
   copyProps = []
   editFormProps = null
+  rosterProps = null
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(open)
 })
@@ -231,6 +238,33 @@ it('passes sign-up and roster copy in all three languages', async () => {
   expect(copyProps[0].variants.he).toContain(formatMatchDate(match.kickoffAt, 'he'))
   expect(copyProps[1].variants.es).toContain(formatMatchDate(match.kickoffAt, 'es'))
   expect(formatMatchDate(match.kickoffAt, 'en')).not.toBe(formatMatchDate(match.kickoffAt, 'he'))
+})
+
+it('passes nicknames, attendance and no member charges to the roster', async () => {
+  const match = await createMatchForDate(testDb, '2027-03-30')
+  const admin = (await createMember(testDb, { name: 'Boss', role: 'admin' })).member
+  const ana = (await createMember(testDb, { name: 'Ana', nickname: 'Ani' })).member
+  await testDb.insert(entries).values({ matchId: match.id, memberId: ana.id, kind: 'member', status: 'confirmed' })
+  vi.mocked(requireAdmin).mockResolvedValue(admin)
+
+  const { default: AdminMatchPage } = await import('@/app/admin/matches/[id]/page')
+  await renderHtml(await AdminMatchPage({ params: Promise.resolve({ id: String(match.id) }) }))
+
+  const rows = rosterProps?.rows as { name: string; attended: boolean | null; charge?: unknown }[]
+  expect(rows[0]).toMatchObject({ name: 'Ani', attended: null })
+  expect(rows[0]).not.toHaveProperty('charge')
+  expect(rosterProps).toMatchObject({ attendanceDisabled: false })
+})
+
+it('hides both copy cards once the match is played', async () => {
+  const match = await createMatchForDate(testDb, '2027-03-30')
+  await testDb.update(matches).set({ status: 'played' }).where(eq(matches.id, match.id))
+  const admin = (await createMember(testDb, { name: 'Boss', role: 'admin' })).member
+  vi.mocked(requireAdmin).mockResolvedValue(admin)
+
+  const { default: AdminMatchPage } = await import('@/app/admin/matches/[id]/page')
+  await renderHtml(await AdminMatchPage({ params: Promise.resolve({ id: String(match.id) }) }))
+  expect(copyProps).toHaveLength(0)
 })
 
 it('uses the signed-in user locale as the copy default', async () => {

@@ -5,8 +5,7 @@ import { useTranslations } from 'next-intl'
 import {
   adminAddEntryAction,
   adminRemoveEntryAction,
-  restoreChargeAction,
-  waiveChargeAction,
+  setAttendanceAction,
 } from '@/app/actions/admin'
 import SubmitButton from './SubmitButton'
 import { Card } from '@/components/ui/Card'
@@ -31,7 +30,7 @@ export type RosterRow = {
   name: string
   hostName: string | null
   kind: 'member' | 'guest'
-  charge: { id: number; amount: string; status: 'charged' | 'waived' } | null
+  attended: boolean | null
 }
 
 function AddMemberForm({ matchId, members, locked }: {
@@ -85,46 +84,51 @@ function RemoveEntry({ matchId, entryId }: { matchId: number; entryId: number })
   )
 }
 
-function WaiveCharge({ matchId, chargeId }: { matchId: number; chargeId: number }) {
+function AttendanceToggle({ matchId, entryId, attended, attendanceDisabled }: {
+  matchId: number
+  entryId: number
+  attended: boolean | null
+  attendanceDisabled: boolean
+}) {
   const t = useTranslations()
-  const [state, formAction] = useActionState(waiveChargeAction, null)
+  const [state, formAction] = useActionState(setAttendanceAction, null)
+
+  if (attendanceDisabled) return null
+
   return (
-    <form action={formAction} className="flex flex-wrap items-center gap-2">
-      <input type="hidden" name="matchId" value={matchId} />
-      <input type="hidden" name="chargeId" value={chargeId} />
-      <input
-        name="reason" dir="auto" required placeholder={t('admin.match.roster.reason')}
-        className="h-9 rounded-[var(--radius-md)] border border-line bg-surface px-2.5 text-xs text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
-      />
-      <Button type="submit" variant="outline" size="sm">
-        {t('admin.match.roster.waive')}
-      </Button>
+    <>
+      <form action={formAction} className="flex items-center gap-1.5">
+        <input type="hidden" name="matchId" value={matchId} />
+        <input type="hidden" name="entryId" value={entryId} />
+        <button
+          type="submit" name="attended" value="present"
+          className={`h-9 px-3 rounded-[var(--radius-md)] text-xs font-medium transition-colors border ${attended === true
+            ? 'border-primary bg-primary text-white shadow-sm'
+            : 'border-line bg-surface text-ink hover:bg-surface-muted'}`}
+        >
+          {t('admin.match.attendance.present')}
+        </button>
+        <button
+          type="submit" name="attended" value="absent"
+          className={`h-9 px-3 rounded-[var(--radius-md)] text-xs font-medium transition-colors border ${attended === false
+            ? 'border-warning bg-warning text-white shadow-sm'
+            : 'border-line bg-surface text-ink hover:bg-surface-muted'}`}
+        >
+          {t('admin.match.attendance.absent')}
+        </button>
+      </form>
       <ActionError code={state?.ok === false ? state.code : null} />
-    </form>
+    </>
   )
 }
 
-function RestoreCharge({ matchId, chargeId }: { matchId: number; chargeId: number }) {
-  const t = useTranslations()
-  const [state, formAction] = useActionState(restoreChargeAction, null)
-  return (
-    <form action={formAction}>
-      <input type="hidden" name="matchId" value={matchId} />
-      <input type="hidden" name="chargeId" value={chargeId} />
-      <Button type="submit" variant="outline" size="sm">
-        {t('admin.match.roster.restore')}
-      </Button>
-      <ActionError code={state?.ok === false ? state.code : null} />
-    </form>
-  )
-}
-
-export default function AdminRoster({ matchId, rows, members, locked, disabled, takerMemberId, backupMemberId }: {
+export default function AdminRoster({ matchId, rows, members, locked, disabled, attendanceDisabled, takerMemberId, backupMemberId }: {
   matchId: number
   rows: RosterRow[]
   members: { id: string; name: string }[]
   locked: boolean
   disabled: boolean
+  attendanceDisabled: boolean
   takerMemberId: string | null
   backupMemberId: string | null
 }) {
@@ -174,26 +178,15 @@ export default function AdminRoster({ matchId, rows, members, locked, disabled, 
                   )}
                 </div>
                 <div className="flex flex-wrap items-center gap-3">
-                  {row.charge && (
-                    <div className="flex items-center gap-2 text-sm">
-                      <span className="font-semibold text-ink">
-                        <bdi>{row.charge.amount}</bdi>
-                      </span>
-                      {row.charge.status === 'waived' && (
-                        <Badge variant="secondary" size="sm">{t('admin.match.roster.waived')}</Badge>
-                      )}
-                    </div>
-                  )}
+                  <AttendanceToggle
+                    matchId={matchId}
+                    entryId={row.entryId}
+                    attended={row.attended}
+                    attendanceDisabled={attendanceDisabled}
+                  />
                   {!disabled && <RemoveEntry matchId={matchId} entryId={row.entryId} />}
                 </div>
               </div>
-              {row.charge && !disabled && (
-                <div className="pt-2 border-t border-line">
-                  {row.charge.status === 'charged'
-                    ? <WaiveCharge matchId={matchId} chargeId={row.charge.id} />
-                    : <RestoreCharge matchId={matchId} chargeId={row.charge.id} />}
-                </div>
-              )}
             </li>
             )
           })}
