@@ -110,6 +110,8 @@ showing the wrong ones.
   a hidden `month` input. This is the actual bug: without it
   `setExpenseAction` always returns `INVALID_MONTH`. The rent input defaults
   to the effective rent for the month; saving writes that month's override.
+- The member balance rows use the same nickname-first display as the roster:
+  `member.nickname?.trim() || member.name`.
 - Optional hint copy `admin.money.expenseHint` explaining the default.
 
 ### Money buttons

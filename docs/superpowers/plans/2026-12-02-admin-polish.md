@@ -203,7 +203,7 @@ git commit -m "feat(money): default field rent for unsaved months"
 - Modify: `src/components/SubmitButton.tsx`
 - Modify: `src/components/BalanceTable.tsx`
 - Modify: `messages/en.json`, `messages/he.json`, `messages/es.json`
-- Test: `tests/unit/moneySummary.test.tsx`, `tests/unit/submitButton.test.tsx`
+- Test: `tests/unit/moneySummary.test.tsx`, `tests/unit/submitButton.test.tsx`, `tests/domain/moneyPage.test.tsx`
 
 **Interfaces:**
 - Consumes: `MoneySummary` already declares a `month: string` prop.
@@ -248,10 +248,26 @@ it('renders the small size at 36px like Button size="sm"', () => {
 })
 ```
 
+In `tests/domain/moneyPage.test.tsx`, replace the `BalanceTable` null mock with a capturing one (declare `let balanceRows: { name: string }[] = []` above it, reset it in `beforeEach`), and add:
+
+```ts
+it('shows nicknames in the member balance rows', async () => {
+  const admin = (await createMember(testDb, { name: 'Boss', role: 'admin' })).member
+  await createMember(testDb, { name: 'Ana', nickname: 'Ani' })
+  vi.mocked(requireAdmin).mockResolvedValue(admin)
+
+  const { default: MoneyPage } = await import('@/app/admin/money/page')
+  await renderHtml(await MoneyPage({ searchParams: Promise.resolve({ month: '2027-03' }) }))
+
+  expect(balanceRows.map(row => row.name)).toContain('Ani')
+  expect(balanceRows.map(row => row.name)).not.toContain('Ana')
+})
+```
+
 - [ ] **Step 2: Run the tests to verify they fail**
 
-Run: `npx vitest run tests/unit/moneySummary.test.tsx tests/unit/submitButton.test.tsx`
-Expected: FAIL — no `month` input; no `h-9`.
+Run: `npx vitest run tests/unit/moneySummary.test.tsx tests/unit/submitButton.test.tsx tests/domain/moneyPage.test.tsx`
+Expected: FAIL — no `month` input; no `h-9`; balance rows use `Ana`.
 
 - [ ] **Step 3: Implement**
 
@@ -259,17 +275,18 @@ Expected: FAIL — no `month` input; no `h-9`.
 - `src/app/admin/money/page.tsx`: pass `month={month}` to `MoneySummary`.
 - `SubmitButton`: add `size?: 'sm' | 'md'` defaulting to `'md'`; `sm` uses `h-9 px-3 text-xs rounded-[var(--radius-sm)]`, `md` keeps the current classes.
 - `BalanceTable`: pass `size="sm"` to the "Mark paid" and "Send reminder" `SubmitButton`s. Leave "Record payment" as `Button size="sm"`.
+- `src/app/admin/money/page.tsx`: build each balance row's `name` as `member.nickname?.trim() || member.name`.
 - Optional copy (all locales): `admin.money.expenseHint` — "Defaults to the field rent in Settings; saving here overrides this month."
 
 - [ ] **Step 4: Run the tests to verify they pass**
 
-Run: `npx vitest run tests/unit/moneySummary.test.tsx tests/unit/submitButton.test.tsx`
+Run: `npx vitest run tests/unit/moneySummary.test.tsx tests/unit/submitButton.test.tsx tests/domain/moneyPage.test.tsx`
 Expected: PASS.
 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add src/components/MoneySummary.tsx src/app/admin/money/page.tsx src/components/SubmitButton.tsx src/components/BalanceTable.tsx messages tests/unit/moneySummary.test.tsx tests/unit/submitButton.test.tsx
+git add src/components/MoneySummary.tsx src/app/admin/money/page.tsx src/components/SubmitButton.tsx src/components/BalanceTable.tsx messages tests/unit/moneySummary.test.tsx tests/unit/submitButton.test.tsx tests/domain/moneyPage.test.tsx
 git commit -m "fix(money): send billing month and align action buttons"
 ```
 
