@@ -209,8 +209,18 @@ it('uses the settings rent for months without an expense and keeps an override',
   expect((await monthSummary(testDb, '2027-05')).expenseAgorot).toBe(20000)
 })
 
+it('stores an explicit zero expense instead of falling back to the settings rent', async () => {
+  const { adminId } = await setupMember()
+  await testDb.insert(settings).values({ key: 'fieldRentAgorot', value: '30000' })
+  expect((await monthSummary(testDb, '2027-06')).expenseAgorot).toBe(30000)
+
+  await setMonthlyExpense(testDb, { actorId: adminId, month: '2027-06', fieldCostAgorot: 0 })
+  expect((await monthSummary(testDb, '2027-06')).expenseAgorot).toBe(0)
+})
+
 it('rejects invalid or unauthorized expense updates', async () => {
   const { adminId, memberId } = await setupMember()
+  await testDb.insert(settings).values({ key: 'fieldRentAgorot', value: '0' })
   const input = { actorId: adminId, month: '2027-03', fieldCostAgorot: 20000 }
   expect(await setMonthlyExpense(testDb, { ...input, actorId: memberId })).toEqual({ ok: false, code: 'FORBIDDEN' })
   expect(await setMonthlyExpense(testDb, { ...input, month: '2027-13' })).toEqual({ ok: false, code: 'INVALID_AMOUNT' })

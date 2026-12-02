@@ -233,10 +233,13 @@ export async function updateSettingsAction(_prev: ActionResult | null, formData:
   patch.costAgorot = Math.round(Number(cost) * 100)
 
   const fieldRent = stringField(formData, 'fieldRentShekels').trim()
-  if (!COST_REGEX.test(fieldRent)) {
-    return { ok: false, code: 'INVALID_SETTING' }
+  if (fieldRent !== '') {
+    const fieldRentAgorot = shekelsToAgorot(fieldRent)
+    if (fieldRentAgorot === null) {
+      return { ok: false, code: 'INVALID_SETTING' }
+    }
+    patch.fieldRentAgorot = fieldRentAgorot
   }
-  patch.fieldRentAgorot = Math.round(Number(fieldRent) * 100)
 
   const venueValue = formData.get('venue')
   const venue = typeof venueValue === 'string' ? venueValue.trim() : ''
@@ -287,6 +290,7 @@ export async function updateSettingsAction(_prev: ActionResult | null, formData:
   revalidatePath('/')
   revalidatePath('/admin')
   revalidatePath('/admin/settings')
+  revalidatePath('/admin/money')
   return { ok: true }
 }
 
@@ -488,6 +492,7 @@ export async function waiveChargeAction(_prev: ActionResult | null, formData: Fo
   if (!result.ok) return { ok: false, code: result.code }
 
   revalidateMatch(matchId)
+  revalidatePath('/admin/money')
   return { ok: true }
 }
 
@@ -507,6 +512,7 @@ export async function restoreChargeAction(_prev: ActionResult | null, formData: 
   if (!result.ok) return { ok: false, code: result.code }
 
   revalidateMatch(matchId)
+  revalidatePath('/admin/money')
   return { ok: true }
 }
 

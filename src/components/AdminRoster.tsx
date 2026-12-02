@@ -100,8 +100,13 @@ function AttendanceToggle({ matchId, entryId, attended, attendanceDisabled }: {
       <form action={formAction} className="flex items-center gap-1.5">
         <input type="hidden" name="matchId" value={matchId} />
         <input type="hidden" name="entryId" value={entryId} />
+        <span className="text-xs font-medium text-muted">
+          {attended === null
+            ? t('admin.match.attendance.unset')
+            : attended ? t('admin.match.attendance.present') : t('admin.match.attendance.absent')}
+        </span>
         <button
-          type="submit" name="attended" value="present"
+          type="submit" name="attended" value="present" aria-pressed={attended === true}
           className={`h-9 px-3 rounded-[var(--radius-md)] text-xs font-medium transition-colors border ${attended === true
             ? 'border-primary bg-primary text-white shadow-sm'
             : 'border-line bg-surface text-ink hover:bg-surface-muted'}`}
@@ -109,7 +114,7 @@ function AttendanceToggle({ matchId, entryId, attended, attendanceDisabled }: {
           {t('admin.match.attendance.present')}
         </button>
         <button
-          type="submit" name="attended" value="absent"
+          type="submit" name="attended" value="absent" aria-pressed={attended === false}
           className={`h-9 px-3 rounded-[var(--radius-md)] text-xs font-medium transition-colors border ${attended === false
             ? 'border-warning bg-warning text-white shadow-sm'
             : 'border-line bg-surface text-ink hover:bg-surface-muted'}`}
@@ -139,6 +144,9 @@ export default function AdminRoster({ matchId, rows, members, locked, disabled, 
       <h2 className="text-xl font-semibold text-ink">{t('admin.match.roster.title')}</h2>
       {disabled && (
         <p className="text-sm text-muted">{t('admin.match.roster.finished')}</p>
+      )}
+      {attendanceDisabled && (
+        <p className="text-sm text-muted">{t('admin.match.attendance.disabled')}</p>
       )}
 
       {rows.length === 0 ? (

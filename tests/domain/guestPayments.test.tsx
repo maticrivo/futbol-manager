@@ -17,11 +17,13 @@ function render(payments: GuestPaymentRow[]) {
 }
 
 const active = { id: 1, kind: 'payment' as const, amount: '₪35', note: null, refunded: false }
-const refunded = { ...active, refunded: true }
+const refunded = { ...active, id: 2, refunded: true }
+const refundOnly = { id: 3, kind: 'refund' as const, amount: '-₪35', note: null, refunded: false }
 
 it('shows the record form only when no active payment exists', () => {
   expect(render([])).toContain('admin.match.guests.record')
   expect(render([active])).not.toContain('admin.match.guests.record')
   expect(render([refunded])).toContain('admin.match.guests.record')
   expect(render([active, refunded])).not.toContain('admin.match.guests.record')
+  expect(render([refundOnly])).toContain('admin.match.guests.record')
 })

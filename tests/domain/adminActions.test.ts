@@ -192,8 +192,15 @@ it('updateSettingsAction saves the monthly field rent in agorot', async () => {
   expect(await updateSettingsAction(null, settingsForm({ fieldRentShekels: '250' }))).toEqual({ ok: true })
   expect((await getSettings(testDb)).fieldRentAgorot).toBe(25000)
 
+  const before = await getSettings(testDb)
   expect(await updateSettingsAction(null, settingsForm({ fieldRentShekels: 'abc' })))
     .toEqual({ ok: false, code: 'INVALID_SETTING' })
+  expect(await getSettings(testDb)).toEqual(before)
+
+  const withoutRent = settingsForm()
+  withoutRent.delete('fieldRentShekels')
+  expect(await updateSettingsAction(null, withoutRent)).toEqual({ ok: true })
+  expect((await getSettings(testDb)).fieldRentAgorot).toBe(25000)
 })
 
 it('updateSettingsAction persists venue, kickoff and capacity', async () => {

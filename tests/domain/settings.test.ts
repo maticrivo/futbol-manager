@@ -28,7 +28,7 @@ it('stores the monthly field rent and rejects negative or fractional values', as
   expect(await updateSettings(testDb, admin.id, { fieldRentAgorot: 25000 })).toMatchObject({ ok: true })
   expect((await getSettings(testDb)).fieldRentAgorot).toBe(25000)
 
-  for (const bad of [-1, 10.5]) {
+  for (const bad of [-1, 10.5, 2147483648, NaN]) {
     expect(await updateSettings(testDb, admin.id, { fieldRentAgorot: bad }))
       .toEqual({ ok: false, code: 'INVALID_SETTING' })
   }

@@ -5,11 +5,12 @@ import LocalizedCopyMessage from '@/components/LocalizedCopyMessage'
 import MoneySummary from '@/components/MoneySummary'
 import { getDb } from '@/db'
 import { memberBalance, monthSummary } from '@/domain/billing'
+import { listMonthlyCharges, type MonthlyCharge } from '@/domain/charges'
 import { listMembers } from '@/domain/members'
 import { requireAdmin } from '@/lib/auth'
 import { buildGroupMessage, copyVariants } from '@/lib/copy'
 import { requestOrigin } from '@/lib/request-origin'
-import { billingMonthOf, formatMoney } from '@/lib/time'
+import { billingMonthOf, formatMatchDate, formatMoney } from '@/lib/time'
 import { Card } from '@/components/ui/Card'
 import { Field } from '@/components/ui/Field'
 import { Button } from '@/components/ui/Button'
@@ -32,12 +33,20 @@ export default async function MoneyPage({
   const members = await listMembers(db)
   const active = members.filter(m => m.status === 'active')
 
-  const [summary, locale, t, balances] = await Promise.all([
+  const [summary, locale, t, balances, monthlyCharges] = await Promise.all([
     monthSummary(db, month),
     getLocale(),
     getTranslations('admin'),
     Promise.all(active.map(m => memberBalance(db, m.id))),
+    listMonthlyCharges(db, month),
   ])
+
+  const chargesByMember = new Map<string, MonthlyCharge[]>()
+  for (const charge of monthlyCharges) {
+    const list = chargesByMember.get(charge.memberId) ?? []
+    list.push(charge)
+    chargesByMember.set(charge.memberId, list)
+  }
 
   const rows = active.map((member, index) => {
     const balanceAgorot = balances[index].balanceAgorot
@@ -47,6 +56,13 @@ export default async function MoneyPage({
       balanceAgorot,
       balanceLabel: formatMoney(Math.abs(balanceAgorot), locale),
       credit: balanceAgorot < 0,
+      charges: (chargesByMember.get(member.id) ?? []).map(charge => ({
+        id: charge.id,
+        matchId: charge.matchId,
+        amountLabel: formatMoney(charge.amountAgorot, locale),
+        matchLabel: formatMatchDate(charge.kickoffAt, locale),
+        status: charge.status,
+      })),
     }
   })
 

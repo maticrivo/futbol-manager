@@ -111,15 +111,15 @@ export async function waiveCharge(
   })
 }
 
-export type MatchCharge = Charge & { memberName: string | null }
+export type MonthlyCharge = Charge & { kickoffAt: Date }
 
-export async function listMatchCharges(db: Db, matchId: number): Promise<MatchCharge[]> {
-  const rows = await db.select({ charge: charges, memberName: users.name })
+export async function listMonthlyCharges(db: Db, month: string): Promise<MonthlyCharge[]> {
+  const rows = await db.select({ charge: charges, kickoffAt: matches.kickoffAt })
     .from(charges)
-    .innerJoin(users, eq(users.id, charges.memberId))
-    .where(eq(charges.matchId, matchId))
-    .orderBy(charges.id)
-  return rows.map(({ charge, memberName }) => ({ ...charge, memberName }))
+    .innerJoin(matches, eq(matches.id, charges.matchId))
+    .where(eq(charges.billingMonth, month))
+    .orderBy(asc(matches.kickoffAt), asc(charges.id))
+  return rows.map(({ charge, kickoffAt }) => ({ ...charge, kickoffAt }))
 }
 
 export async function restoreCharge(

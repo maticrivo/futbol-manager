@@ -55,6 +55,19 @@ it('lists upcoming matches above past matches newest first with a link to each m
     .toBeLessThan(html.indexOf(formatMatchHistoryDate(older.kickoffAt, 'en')))
 })
 
+it('orders upcoming matches within the section soonest first', async () => {
+  const later = await createMatchForDate(testDb, '2027-04-20')
+  const sooner = await createMatchForDate(testDb, '2027-04-13')
+  const admin = (await createMember(testDb, { name: 'Boss', role: 'admin' })).member
+  vi.mocked(requireAdmin).mockResolvedValue(admin)
+
+  const { default: AdminMatchesPage } = await import('@/app/admin/matches/page')
+  const html = await renderHtml(await AdminMatchesPage())
+
+  expect(html.indexOf(`href="/admin/matches/${sooner.id}"`))
+    .toBeLessThan(html.indexOf(`href="/admin/matches/${later.id}"`))
+})
+
 it('shows the upcoming empty state when only past matches exist', async () => {
   const past = await createMatchForDate(testDb, '2027-03-30')
   await testDb.update(matches).set({ status: 'played' }).where(eq(matches.id, past.id))

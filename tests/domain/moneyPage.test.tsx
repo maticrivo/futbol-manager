@@ -2,8 +2,11 @@ import type { ReactNode } from 'react'
 import { prerender } from 'react-dom/static'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { getLocale } from 'next-intl/server'
+import { charges } from '@/db/schema'
 import { createMember } from '@/domain/members'
+import { createMatchForDate } from '@/domain/matches'
 import { requireAdmin } from '@/lib/auth'
+import { formatMatchDate, formatMoney } from '@/lib/time'
 import { resetDb, testDb } from '../db'
 
 vi.mock('next-intl/server', () => {
@@ -19,9 +22,12 @@ vi.mock('@/db', async importOriginal => ({
   getDb: () => testDb,
 }))
 vi.doMock('@/components/MoneySummary', () => ({ default: () => null }))
-let balanceRows: { name: string }[] = []
+let balanceRows: {
+  name: string
+  charges: { id: number; matchId: number; amountLabel: string; matchLabel: string; status: string }[]
+}[] = []
 vi.doMock('@/components/BalanceTable', () => ({
-  default: (props: { rows: { name: string }[] }) => {
+  default: (props: { rows: typeof balanceRows }) => {
     balanceRows = props.rows
     return null
   },
@@ -83,4 +89,38 @@ it('shows nicknames in the member balance rows', async () => {
 
   expect(balanceRows.map(row => row.name)).toContain('Ani')
   expect(balanceRows.map(row => row.name)).not.toContain('Ana')
+})
+
+it('falls back to the real name when the nickname is only whitespace', async () => {
+  const admin = (await createMember(testDb, { name: 'Boss', role: 'admin' })).member
+  await createMember(testDb, { name: 'Bea', nickname: '   ' })
+  vi.mocked(requireAdmin).mockResolvedValue(admin)
+
+  const { default: MoneyPage } = await import('@/app/admin/money/page')
+  await renderHtml(await MoneyPage({ searchParams: Promise.resolve({ month: '2027-03' }) }))
+
+  expect(balanceRows.map(row => row.name)).toContain('Bea')
+  expect(balanceRows.map(row => row.name)).not.toContain('   ')
+})
+
+it('passes each member’s monthly charges to the balance table', async () => {
+  const admin = (await createMember(testDb, { name: 'Boss', role: 'admin' })).member
+  const ana = (await createMember(testDb, { name: 'Ana' })).member
+  const match = await createMatchForDate(testDb, '2027-03-16')
+  await testDb.insert(charges).values({
+    matchId: match.id, memberId: ana.id, billingMonth: '2027-03', amountAgorot: 3500,
+  })
+  vi.mocked(requireAdmin).mockResolvedValue(admin)
+
+  const { default: MoneyPage } = await import('@/app/admin/money/page')
+  await renderHtml(await MoneyPage({ searchParams: Promise.resolve({ month: '2027-03' }) }))
+
+  const anaRow = balanceRows.find(row => row.name === 'Ana')
+  expect(anaRow?.charges).toHaveLength(1)
+  expect(anaRow?.charges[0]).toMatchObject({
+    matchId: match.id,
+    amountLabel: formatMoney(3500, 'en'),
+    matchLabel: formatMatchDate(match.kickoffAt, 'en'),
+    status: 'charged',
+  })
 })

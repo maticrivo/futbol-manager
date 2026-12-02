@@ -22,6 +22,25 @@ it('renders show/no-show in the roster row and no charge controls', () => {
   )
   expect(html).toContain('admin.match.attendance.present')
   expect(html).toContain('admin.match.attendance.absent')
+  expect(html).toContain('name="attended"')
   expect(html).not.toContain('admin.match.roster.waive')
   expect(html).not.toContain('admin.match.roster.restore')
+})
+
+it('hides the attendance toggles and explains why when the match is cancelled', () => {
+  const html = renderToStaticMarkup(
+    <AdminRoster matchId={1} rows={[row]} members={[]} locked={false} disabled={true}
+      attendanceDisabled={true} takerMemberId={null} backupMemberId={null} />,
+  )
+  expect(html).not.toContain('name="attended"')
+  expect(html).toContain('admin.match.attendance.disabled')
+})
+
+it('keeps attendance editable after the match is played', () => {
+  const html = renderToStaticMarkup(
+    <AdminRoster matchId={1} rows={[row]} members={[]} locked={false} disabled={true}
+      attendanceDisabled={false} takerMemberId={null} backupMemberId={null} />,
+  )
+  expect(html).toContain('name="attended"')
+  expect(html).not.toContain('admin.match.attendance.disabled')
 })
