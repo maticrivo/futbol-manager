@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm'
 import { beforeEach, expect, it } from 'vitest'
-import { auditLog, charges, entries, guestPayments, matches, users, paymentAllocations, payments } from '@/db/schema'
+import { auditLog, charges, entries, guestPayments, matches, users, paymentAllocations, payments, settings } from '@/db/schema'
 import {
   cancelMatch, memberBalance, memberBill, monthSummary, recordGuestPayment, recordPayment, refundGuestPayment, setMonthlyExpense,
 } from '@/domain/billing'
@@ -194,6 +194,19 @@ it('calculates the monthly pot separately from member debt and upserts field ren
   })
   expect(await testDb.select().from(auditLog).where(eq(auditLog.action, 'expense.set')))
     .toMatchObject([{ entityId: month }, { entityId: month }])
+})
+
+it('uses the settings rent for months without an expense and keeps an override', async () => {
+  const { adminId } = await setupMember()
+  await testDb.insert(settings).values({ key: 'fieldRentAgorot', value: '25000' })
+
+  expect((await monthSummary(testDb, '2027-05')).expenseAgorot).toBe(25000)
+
+  await setMonthlyExpense(testDb, { actorId: adminId, month: '2027-05', fieldCostAgorot: 20000 })
+  expect((await monthSummary(testDb, '2027-05')).expenseAgorot).toBe(20000)
+
+  await testDb.update(settings).set({ value: '30000' }).where(eq(settings.key, 'fieldRentAgorot'))
+  expect((await monthSummary(testDb, '2027-05')).expenseAgorot).toBe(20000)
 })
 
 it('rejects invalid or unauthorized expense updates', async () => {

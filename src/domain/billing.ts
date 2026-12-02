@@ -8,6 +8,7 @@ import { writeAudit } from './audit'
 import { isValidReason, lockAdminActor, type Charge } from './charges'
 import { lockMatch } from './entries'
 import type { Match } from './matches'
+import { getSettings } from './settings'
 
 export type Payment = typeof payments.$inferSelect
 export type GuestPayment = typeof guestPayments.$inferSelect
@@ -138,7 +139,7 @@ export async function monthSummary(db: Db, month: string): Promise<{
     const memberCollectedAgorot = Number(allocated.total ?? 0)
     const guestCollectedAgorot = guestMoney.reduce((total, row) =>
       billingMonthOf(row.kickoffAt) === month ? total + Number(row.amount ?? 0) : total, 0)
-    const expenseAgorot = expense?.amount ?? 0
+    const expenseAgorot = expense?.amount ?? (await getSettings(tx)).fieldRentAgorot
     const collectedAgorot = memberCollectedAgorot + guestCollectedAgorot
     return {
       chargesAgorot, memberCollectedAgorot, guestCollectedAgorot, expenseAgorot, collectedAgorot,
