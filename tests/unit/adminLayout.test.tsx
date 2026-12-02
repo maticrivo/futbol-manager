@@ -27,6 +27,7 @@ it('keeps the admin tabs around the page content', async () => {
   )
 
   expect(html).toContain('href="/admin/members"')
+  expect(html).toContain('href="/admin/matches"')
   expect(html).toContain('<p>page body</p>')
   expect(html.indexOf('href="/admin/members"')).toBeLessThan(html.indexOf('<p>page body</p>'))
 })

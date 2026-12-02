@@ -30,6 +30,9 @@ export default function AdminNav() {
       <Link href="/admin/members" className={linkClass(isActive('/admin/members'))}>
         {t('nav.members')}
       </Link>
+      <Link href="/admin/matches" className={linkClass(isActive('/admin/matches'))}>
+        {t('nav.matches')}
+      </Link>
       <Link href="/admin/money" className={linkClass(isActive('/admin/money'))}>
         {t('nav.money')}
       </Link>
