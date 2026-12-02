@@ -5,7 +5,7 @@ import { eq } from 'drizzle-orm'
 import { matches } from '@/db/schema'
 import { createMatchForDate } from '@/domain/matches'
 import { createMember } from '@/domain/members'
-import { formatMatchDate } from '@/lib/time'
+import { formatMatchHistoryDate } from '@/lib/time'
 import { requireAdmin } from '@/lib/auth'
 import { resetDb, testDb } from '../db'
 
@@ -50,8 +50,8 @@ it('lists past matches newest first with a link to each match', async () => {
   expect(html).toContain(`href="/admin/matches/${older.id}"`)
   expect(html).toContain(`href="/admin/matches/${newer.id}"`)
   expect(html).not.toContain(`href="/admin/matches/${upcoming.id}"`)
-  expect(html.indexOf(formatMatchDate(newer.kickoffAt, 'en')))
-    .toBeLessThan(html.indexOf(formatMatchDate(older.kickoffAt, 'en')))
+  expect(html.indexOf(formatMatchHistoryDate(newer.kickoffAt, 'en')))
+    .toBeLessThan(html.indexOf(formatMatchHistoryDate(older.kickoffAt, 'en')))
 })
 
 it('shows the empty state when nothing has been played', async () => {

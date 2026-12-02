@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { billingMonthOf, formatMoney, weekSchedule } from '@/lib/time'
+import { billingMonthOf, formatMatchDate, formatMatchHistoryDate, formatMoney, weekSchedule } from '@/lib/time'
 
 describe('weekSchedule', () => {
   it('handles the spring DST change inside one week', () => {
@@ -30,4 +30,10 @@ it('derives the billing month in Jerusalem time', () => {
 
 it('formats money in shekels', () => {
   expect(formatMoney(3500, 'en')).toBe('₪35.00')
+})
+
+it('formats archived match dates with the year', () => {
+  const date = new Date('2027-03-30T17:00:00Z')
+  expect(formatMatchHistoryDate(date, 'en')).toContain('2027')
+  expect(formatMatchDate(date, 'en')).not.toContain('2027')
 })

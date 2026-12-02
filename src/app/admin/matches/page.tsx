@@ -4,7 +4,7 @@ import { getDb } from '@/db'
 import { listPastMatches } from '@/domain/matches'
 import { phaseAt } from '@/domain/matchView'
 import { requireAdmin } from '@/lib/auth'
-import { formatMatchDate } from '@/lib/time'
+import { formatMatchHistoryDate } from '@/lib/time'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
@@ -40,7 +40,7 @@ export default async function AdminMatchesPage() {
                 >
                   <div className="space-y-1">
                     <p className="text-lg font-semibold text-ink">
-                      <time dateTime={match.kickoffAt.toISOString()}>{formatMatchDate(match.kickoffAt, locale)}</time>
+                      <time dateTime={match.kickoffAt.toISOString()}>{formatMatchHistoryDate(match.kickoffAt, locale)}</time>
                     </p>
                     <p className="text-sm font-medium text-muted">
                       <bdi>{match.venue || tm('venueTbd')}</bdi>

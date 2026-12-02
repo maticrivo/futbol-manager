@@ -41,6 +41,19 @@ export function formatMatchDate(date: Date, locale: string): string {
   }).format(date)
 }
 
+/** Full-history dates need the year; the upcoming list only spans weeks. */
+export function formatMatchHistoryDate(date: Date, locale: string): string {
+  return new Intl.DateTimeFormat(locale, {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: TZ,
+  }).format(date)
+}
+
 export function formatMoney(agorot: number, locale: string): string {
   return new Intl.NumberFormat(locale, {
     style: 'currency',
