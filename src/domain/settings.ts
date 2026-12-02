@@ -14,6 +14,7 @@ export type Settings = {
   queueWindowMinutes: number
   payboxUrl: string
   bagDrawMinutesBeforeKickoff: number
+  fieldRentAgorot: number
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -25,6 +26,7 @@ export const DEFAULT_SETTINGS: Settings = {
   queueWindowMinutes: 15,
   payboxUrl: '',
   bagDrawMinutesBeforeKickoff: 60,
+  fieldRentAgorot: 0,
 }
 
 const VALID_SETTING_KEYS: Set<string> = new Set([
@@ -36,6 +38,7 @@ const VALID_SETTING_KEYS: Set<string> = new Set([
   'queueWindowMinutes',
   'payboxUrl',
   'bagDrawMinutesBeforeKickoff',
+  'fieldRentAgorot',
 ])
 
 const KICKOFF_REGEX = /^(?:[01]\d|2[0-3]):[0-5]\d$/
@@ -60,6 +63,7 @@ export async function getSettings(db: Executor): Promise<Settings> {
   const queueVal = map.get('queueWindowMinutes')
   const payboxVal = map.get('payboxUrl')
   const bagDrawVal = map.get('bagDrawMinutesBeforeKickoff')
+  const fieldRentVal = map.get('fieldRentAgorot')
 
   const storedVenue = venueVal !== undefined ? venueVal : DEFAULT_SETTINGS.venue
   const legacy = splitVenue(storedVenue)
@@ -77,6 +81,7 @@ export async function getSettings(db: Executor): Promise<Settings> {
     queueWindowMinutes: parseNumericSetting(queueVal, DEFAULT_SETTINGS.queueWindowMinutes),
     payboxUrl: payboxVal ?? DEFAULT_SETTINGS.payboxUrl,
     bagDrawMinutesBeforeKickoff: parseNumericSetting(bagDrawVal, DEFAULT_SETTINGS.bagDrawMinutesBeforeKickoff),
+    fieldRentAgorot: parseNumericSetting(fieldRentVal, DEFAULT_SETTINGS.fieldRentAgorot),
   }
 }
 
@@ -145,6 +150,17 @@ export async function updateSettings(
       !Number.isInteger(patch.bagDrawMinutesBeforeKickoff) ||
       patch.bagDrawMinutesBeforeKickoff < 15 ||
       patch.bagDrawMinutesBeforeKickoff > 1440
+    ) {
+      return err('INVALID_SETTING')
+    }
+  }
+
+  if (patch.fieldRentAgorot !== undefined) {
+    if (
+      typeof patch.fieldRentAgorot !== 'number' ||
+      !Number.isInteger(patch.fieldRentAgorot) ||
+      patch.fieldRentAgorot < 0 ||
+      patch.fieldRentAgorot > 2147483647
     ) {
       return err('INVALID_SETTING')
     }

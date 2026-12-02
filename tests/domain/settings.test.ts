@@ -17,7 +17,21 @@ it('provides default settings for Tuesday Football', () => {
     queueWindowMinutes: 15,
     payboxUrl: '',
     bagDrawMinutesBeforeKickoff: 60,
+    fieldRentAgorot: 0,
   })
+})
+
+it('stores the monthly field rent and rejects negative or fractional values', async () => {
+  const admin = (await createMember(testDb, { name: 'Boss', role: 'admin' })).member
+
+  expect(await updateSettings(testDb, admin.id, { fieldRentAgorot: 0 })).toMatchObject({ ok: true })
+  expect(await updateSettings(testDb, admin.id, { fieldRentAgorot: 25000 })).toMatchObject({ ok: true })
+  expect((await getSettings(testDb)).fieldRentAgorot).toBe(25000)
+
+  for (const bad of [-1, 10.5]) {
+    expect(await updateSettings(testDb, admin.id, { fieldRentAgorot: bad }))
+      .toEqual({ ok: false, code: 'INVALID_SETTING' })
+  }
 })
 
 it('stores the bag draw window and rejects values outside 15–1440 minutes', async () => {

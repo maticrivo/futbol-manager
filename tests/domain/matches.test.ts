@@ -27,6 +27,7 @@ it('returns the documented defaults', async () => {
     queueWindowMinutes: 15,
     bagDrawMinutesBeforeKickoff: 60,
     payboxUrl: '',
+    fieldRentAgorot: 0,
   })
 })
 
@@ -90,6 +91,7 @@ describe('settings management', () => {
       queueWindowMinutes: 15,
       bagDrawMinutesBeforeKickoff: 60,
       payboxUrl: '',
+      fieldRentAgorot: 0,
     })
 
     const persisted = await getSettings(testDb)
