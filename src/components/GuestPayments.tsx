@@ -84,6 +84,7 @@ function GuestRow({ matchId, entryId, name, hostName, costShekels, payments, dis
   disabled: boolean
 }) {
   const t = useTranslations()
+  const hasActivePayment = payments.some(p => p.kind === 'payment' && !p.refunded)
 
   return (
     <li className="space-y-3 rounded-[var(--radius-md)] border border-line bg-surface p-4 shadow-subtle">
@@ -99,7 +100,7 @@ function GuestRow({ matchId, entryId, name, hostName, costShekels, payments, dis
         )}
       </div>
 
-      {!disabled && <RecordPayment matchId={matchId} entryId={entryId} costShekels={costShekels} />}
+      {!disabled && !hasActivePayment && <RecordPayment matchId={matchId} entryId={entryId} costShekels={costShekels} />}
 
       <div className="space-y-2 pt-2 border-t border-line text-sm">
         <p className="font-medium text-ink">{t('admin.match.guests.history')}</p>
