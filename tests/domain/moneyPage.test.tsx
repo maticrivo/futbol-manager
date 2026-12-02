@@ -19,7 +19,13 @@ vi.mock('@/db', async importOriginal => ({
   getDb: () => testDb,
 }))
 vi.doMock('@/components/MoneySummary', () => ({ default: () => null }))
-vi.doMock('@/components/BalanceTable', () => ({ default: () => null }))
+let balanceRows: { name: string }[] = []
+vi.doMock('@/components/BalanceTable', () => ({
+  default: (props: { rows: { name: string }[] }) => {
+    balanceRows = props.rows
+    return null
+  },
+}))
 
 let copyProps: { variants: Record<string, string>; defaultLocale: string }[] = []
 vi.doMock('@/components/LocalizedCopyMessage', () => ({
@@ -38,6 +44,7 @@ beforeEach(async () => {
   await resetDb()
   vi.clearAllMocks()
   copyProps = []
+  balanceRows = []
 })
 
 it('passes the bill copy in all three languages with the user locale as default', async () => {
@@ -64,4 +71,16 @@ it('uses the signed-in user locale as the copy default', async () => {
   await renderHtml(await MoneyPage({ searchParams: Promise.resolve({ month: '2027-03' }) }))
 
   expect(copyProps[0].defaultLocale).toBe('he')
+})
+
+it('shows nicknames in the member balance rows', async () => {
+  const admin = (await createMember(testDb, { name: 'Boss', role: 'admin' })).member
+  await createMember(testDb, { name: 'Ana', nickname: 'Ani' })
+  vi.mocked(requireAdmin).mockResolvedValue(admin)
+
+  const { default: MoneyPage } = await import('@/app/admin/money/page')
+  await renderHtml(await MoneyPage({ searchParams: Promise.resolve({ month: '2027-03' }) }))
+
+  expect(balanceRows.map(row => row.name)).toContain('Ani')
+  expect(balanceRows.map(row => row.name)).not.toContain('Ana')
 })

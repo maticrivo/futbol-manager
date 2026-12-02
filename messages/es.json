@@ -255,6 +255,7 @@
       "pot": "Fondo de este mes",
       "outstanding": "Saldo pendiente",
       "expenseLabel": "Alquiler de cancha (₪)",
+      "expenseHint": "Por defecto usa el alquiler de la cancha en Ajustes; guardar aquí lo reemplaza para este mes.",
       "expenseSave": "Guardar alquiler",
       "expenseSaving": "Guardando…",
       "expenseSaved": "Alquiler guardado.",

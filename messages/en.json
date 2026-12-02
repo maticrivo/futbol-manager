@@ -255,6 +255,7 @@
       "pot": "This month’s pot",
       "outstanding": "Outstanding",
       "expenseLabel": "Field rent (₪)",
+      "expenseHint": "Defaults to the field rent in Settings; saving here overrides this month.",
       "expenseSave": "Save rent",
       "expenseSaving": "Saving…",
       "expenseSaved": "Rent saved.",

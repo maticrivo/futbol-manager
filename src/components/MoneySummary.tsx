@@ -10,6 +10,7 @@ import { Stat } from './ui/Stat'
 import { Field } from './ui/Field'
 
 export default function MoneySummary({
+  month,
   chargesAgorot,
   memberCollectedAgorot,
   guestCollectedAgorot,
@@ -53,7 +54,8 @@ export default function MoneySummary({
       </div>
 
       <form action={formAction} className="space-y-4 pt-4 border-t border-line">
-        <Field label={t('admin.money.expenseLabel')}>
+        <input type="hidden" name="month" value={month} />
+        <Field label={t('admin.money.expenseLabel')} hint={t('admin.money.expenseHint')}>
           <input
             name="fieldCostShekels"
             inputMode="decimal"

@@ -63,7 +63,7 @@ function MemberCard({ row }: { row: BalanceRow }) {
             <input type="hidden" name="memberId" value={row.id} />
             <input type="hidden" name="amountShekels" value={(row.balanceAgorot / 100).toFixed(2)} />
             <input type="hidden" name="method" value="cash" />
-            <SubmitButton label={t('admin.money.markPaid')} pendingLabel={t('admin.money.working')} />
+            <SubmitButton label={t('admin.money.markPaid')} pendingLabel={t('admin.money.working')} size="sm" />
           </form>
         )}
         <Button
@@ -77,7 +77,7 @@ function MemberCard({ row }: { row: BalanceRow }) {
         {owes && (
           <form action={reminderAction}>
             <input type="hidden" name="memberId" value={row.id} />
-            <SubmitButton label={t('admin.money.sendReminder')} pendingLabel={t('admin.money.sending')} />
+            <SubmitButton label={t('admin.money.sendReminder')} pendingLabel={t('admin.money.sending')} size="sm" />
           </form>
         )}
       </div>

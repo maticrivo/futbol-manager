@@ -43,7 +43,7 @@ export default async function MoneyPage({
     const balanceAgorot = balances[index].balanceAgorot
     return {
       id: member.id,
-      name: member.name,
+      name: member.nickname?.trim() || member.name,
       balanceAgorot,
       balanceLabel: formatMoney(Math.abs(balanceAgorot), locale),
       credit: balanceAgorot < 0,
