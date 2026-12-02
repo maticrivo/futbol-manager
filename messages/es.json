@@ -329,6 +329,8 @@
       "title": "Configuración",
       "capacity": "Capacidad",
       "costShekels": "Precio por persona (₪)",
+      "fieldRent": "Alquiler mensual del campo (₪)",
+      "fieldRentHint": "Valor por defecto en la página de Pagos. Se puede cambiar en cualquier mes.",
       "venue": "Lugar",
       "kickoffTime": "Hora de inicio",
       "queueWindowMinutes": "Ventana de lista de espera (minutos)",

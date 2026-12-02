@@ -67,6 +67,7 @@ function settingsForm(overrides: Record<string, string> = {}) {
   const data = new FormData()
   data.set('capacity', '14')
   data.set('costShekels', '35')
+  data.set('fieldRentShekels', '0')
   data.set('venue', '')
   data.set('kickoffTime', '20:30')
   data.set('queueWindowMinutes', '30')
@@ -182,6 +183,17 @@ it('updateSettingsAction converts shekels to agorot and rejects malformed values
   expect(await updateSettingsAction(null, settingsForm({ costShekels: '35.555' }))).toEqual({ ok: false, code: 'INVALID_SETTING' })
   expect(await updateSettingsAction(null, settingsForm({ costShekels: 'abc' }))).toEqual({ ok: false, code: 'INVALID_SETTING' })
   expect(await getSettings(testDb)).toEqual(before)
+})
+
+it('updateSettingsAction saves the monthly field rent in agorot', async () => {
+  const admin = (await createMember(testDb, { name: 'Boss', email: 'boss@example.com', role: 'admin' })).member
+  vi.mocked(requireAdmin).mockResolvedValue(admin)
+
+  expect(await updateSettingsAction(null, settingsForm({ fieldRentShekels: '250' }))).toEqual({ ok: true })
+  expect((await getSettings(testDb)).fieldRentAgorot).toBe(25000)
+
+  expect(await updateSettingsAction(null, settingsForm({ fieldRentShekels: 'abc' })))
+    .toEqual({ ok: false, code: 'INVALID_SETTING' })
 })
 
 it('updateSettingsAction persists venue, kickoff and capacity', async () => {

@@ -10,6 +10,7 @@ import { InlineMessage } from '@/components/ui/InlineMessage'
 export default function SettingsForm({
   capacity,
   costShekels,
+  fieldRentShekels,
   venue,
   venueUrl,
   kickoffTime,
@@ -19,6 +20,7 @@ export default function SettingsForm({
 }: {
   capacity: number
   costShekels: string
+  fieldRentShekels: string
   venue: string
   venueUrl: string
   kickoffTime: string
@@ -49,6 +51,16 @@ export default function SettingsForm({
           inputMode="decimal"
           required
           defaultValue={costShekels}
+          className="w-full rounded-[var(--radius-md)] border border-line bg-surface px-3.5 py-2.5 text-sm text-ink focus:border-primary focus:outline-none focus:ring-1 focus:ring-focus"
+        />
+      </Field>
+
+      <Field label={t('admin.settings.fieldRent')} hint={t('admin.settings.fieldRentHint')} required>
+        <input
+          name="fieldRentShekels"
+          inputMode="decimal"
+          required
+          defaultValue={fieldRentShekels}
           className="w-full rounded-[var(--radius-md)] border border-line bg-surface px-3.5 py-2.5 text-sm text-ink focus:border-primary focus:outline-none focus:ring-1 focus:ring-focus"
         />
       </Field>

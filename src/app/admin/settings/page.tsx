@@ -19,6 +19,7 @@ export default async function AdminSettings() {
         <SettingsForm
           capacity={settings.capacity}
           costShekels={(settings.costAgorot / 100).toFixed(2)}
+          fieldRentShekels={(settings.fieldRentAgorot / 100).toFixed(2)}
           venue={settings.venue}
           venueUrl={settings.venueUrl}
           kickoffTime={settings.kickoffTime}

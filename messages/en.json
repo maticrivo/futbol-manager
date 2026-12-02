@@ -329,6 +329,8 @@
       "title": "Settings",
       "capacity": "Capacity",
       "costShekels": "Cost per player (₪)",
+      "fieldRent": "Monthly field rent (₪)",
+      "fieldRentHint": "Default used on the Money page. Any month can override it.",
       "venue": "Venue",
       "kickoffTime": "Kickoff time",
       "queueWindowMinutes": "Queue window (minutes)",

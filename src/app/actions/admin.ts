@@ -232,6 +232,12 @@ export async function updateSettingsAction(_prev: ActionResult | null, formData:
   }
   patch.costAgorot = Math.round(Number(cost) * 100)
 
+  const fieldRent = stringField(formData, 'fieldRentShekels').trim()
+  if (!COST_REGEX.test(fieldRent)) {
+    return { ok: false, code: 'INVALID_SETTING' }
+  }
+  patch.fieldRentAgorot = Math.round(Number(fieldRent) * 100)
+
   const venueValue = formData.get('venue')
   const venue = typeof venueValue === 'string' ? venueValue.trim() : ''
   if (venue.length > 160) {
