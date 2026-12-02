@@ -11,6 +11,7 @@ import {
   deleteMatch,
   getUpcomingMatch,
   getMatch,
+  listPastMatches,
   listUpcomingMatches,
 } from '@/domain/matches'
 
@@ -188,6 +189,40 @@ describe('listUpcomingMatches', () => {
 
     expect(list.map(m => m.id)).toEqual([first.id, second.id, cancelled.id])
     expect(list.map(m => m.id)).not.toContain(past.id)
+  })
+})
+
+describe('listPastMatches', () => {
+  it('lists played matches immediately and older matches newest first', async () => {
+    const older = await createMatchForDate(testDb, '2027-02-23')
+    const played = await createMatchForDate(testDb, '2027-03-30')
+    await testDb.update(matches).set({ status: 'played' }).where(eq(matches.id, played.id))
+    const upcoming = await createMatchForDate(testDb, '2027-04-06')
+
+    // Played three hours ago: still inside the six-hour window, but status is played.
+    const now = new Date(played.kickoffAt.getTime() + 3 * 3600_000)
+    const list = await listPastMatches(testDb, now)
+
+    expect(list.map(m => m.id)).toEqual([played.id, older.id])
+    expect(list.map(m => m.id)).not.toContain(upcoming.id)
+  })
+
+  it('keeps a match out of history until it is more than six hours past kickoff', async () => {
+    const match = await createMatchForDate(testDb, '2027-03-30')
+    const exactlySixHours = new Date(match.kickoffAt.getTime() + 6 * 3600_000)
+
+    expect(await listPastMatches(testDb, exactlySixHours)).toEqual([])
+
+    const oneMinuteLater = new Date(exactlySixHours.getTime() + 60_000)
+    expect((await listPastMatches(testDb, oneMinuteLater)).map(m => m.id)).toEqual([match.id])
+  })
+
+  it('includes cancelled matches once they are in the past', async () => {
+    const cancelled = await createMatchForDate(testDb, '2027-03-30')
+    await testDb.update(matches).set({ status: 'cancelled' }).where(eq(matches.id, cancelled.id))
+
+    const now = new Date(cancelled.kickoffAt.getTime() + 6 * 3600_000 + 60_000)
+    expect((await listPastMatches(testDb, now)).map(m => m.id)).toEqual([cancelled.id])
   })
 })
 

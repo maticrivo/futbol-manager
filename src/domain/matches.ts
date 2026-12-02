@@ -1,4 +1,4 @@
-import { and, asc, count, desc, DrizzleQueryError, eq, gte, inArray } from 'drizzle-orm'
+import { and, asc, count, desc, DrizzleQueryError, eq, gte, inArray, lt, or } from 'drizzle-orm'
 import { DateTime } from 'luxon'
 import type { Db } from '@/db'
 import { charges, entries, guestCandidates, guestPayments, matches, users } from '@/db/schema'
@@ -320,6 +320,27 @@ export async function listUpcomingMatches(db: Db, now: Date): Promise<Match[]> {
       )
     )
     .orderBy(asc(matches.kickoffAt))
+}
+
+/**
+ * Matches that belong in the admin archive. Played matches are included
+ * immediately because the tick marks them played three hours after kickoff,
+ * while the upcoming list keeps them for six; the kickoff cutoff keeps the
+ * two lists from overlapping. Newest first.
+ */
+export async function listPastMatches(db: Db, now: Date): Promise<Match[]> {
+  const threshold = new Date(now.getTime() - 6 * 60 * 60 * 1000)
+
+  return db
+    .select()
+    .from(matches)
+    .where(
+      or(
+        eq(matches.status, 'played'),
+        lt(matches.kickoffAt, threshold),
+      )
+    )
+    .orderBy(desc(matches.kickoffAt))
 }
 
 export async function deleteMatch(
