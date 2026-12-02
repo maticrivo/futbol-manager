@@ -282,6 +282,8 @@
       }
     },
     "matches": {
+      "upcomingTitle": "Próximos partidos",
+      "upcomingEmpty": "No hay próximos partidos.",
       "title": "Partidos anteriores",
       "empty": "Aún no hay partidos anteriores."
     },

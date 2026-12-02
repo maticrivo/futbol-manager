@@ -282,6 +282,8 @@
       }
     },
     "matches": {
+      "upcomingTitle": "Upcoming matches",
+      "upcomingEmpty": "No upcoming matches.",
       "title": "Past matches",
       "empty": "No past matches yet."
     },
