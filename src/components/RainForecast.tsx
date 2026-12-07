@@ -41,9 +41,10 @@ export default async function RainForecast({ match }: { match: Match }) {
         <div className="min-w-0 space-y-1">
           <Badge variant={tone[forecast.level]} size="md">{t(`level.${forecast.level}`)}</Badge>
           <p className="text-sm text-ink">
-            {t.rich('chance', { chance: forecast.chance, bidi })}
-            {forecast.peakMm > 0 && <> · {t.rich('peak', { mm, bidi })}</>}
-            {' · '}<bdi dir="ltr">{from}–{to}</bdi>
+            {/* Each fact stays on one line; the line wraps only between them. */}
+            <span className="whitespace-nowrap">{t.rich('chance', { chance: forecast.chance, bidi })}</span>
+            {forecast.peakMm > 0 && <> · <span className="whitespace-nowrap">{t.rich('peak', { mm, bidi })}</span></>}
+            {' · '}<bdi dir="ltr" className="whitespace-nowrap">{from}–{to}</bdi>
           </p>
           <p className="text-xs text-muted">
             {t.rich('source', { location: forecast.locationName, time: formatTime(forecast.fetchedAt, locale), bidi })}
