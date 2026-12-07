@@ -1,7 +1,9 @@
+import Link from 'next/link'
 import { getLocale, getTranslations } from 'next-intl/server'
 import type { MatchView } from '@/domain/matchView'
 import { formatMatchDate, formatMoney } from '@/lib/time'
 import { splitVenue } from '@/lib/venue'
+import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { Badge } from '@/components/ui/Badge'
 import { Icon } from '@/components/ui/icons'
@@ -16,9 +18,16 @@ const responseTone = {
 } as const
 
 export default async function MatchCard({
-  match, phase, spotsLeft, response = null,
-}: Pick<MatchView, 'match' | 'phase' | 'spotsLeft'> & { response?: ResponseChip | null }) {
-  const [locale, t] = await Promise.all([getLocale(), getTranslations('match')])
+  match, phase, spotsLeft, response = null, manageHref = null,
+}: Pick<MatchView, 'match' | 'phase' | 'spotsLeft'> & {
+  response?: ResponseChip | null
+  manageHref?: string | null
+}) {
+  const [locale, t, ta] = await Promise.all([
+    getLocale(),
+    getTranslations('match'),
+    getTranslations('admin'),
+  ])
   const tone = matchPhaseTone(phase)
   const legacyVenue = splitVenue(match.venue)
   const venueName = match.venueUrl ? match.venue : legacyVenue.venue
@@ -37,6 +46,11 @@ export default async function MatchCard({
           <Badge variant={tone} size="md">
             {t(`phase.${phase}`)}
           </Badge>
+          {manageHref && (
+            <Button asChild variant="outline" size="sm">
+              <Link href={manageHref}>{ta('dashboard.manageMatch')}</Link>
+            </Button>
+          )}
         </div>
       </div>
 

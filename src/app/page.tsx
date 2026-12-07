@@ -60,7 +60,13 @@ export default async function Home() {
 
   return (
     <main key={match.id} className="mx-auto w-full max-w-3xl space-y-4 px-4 py-8 pb-28 md:pb-8 text-start">
-      <MatchCard match={match} phase={phase} spotsLeft={spotsLeft} response={responseChip(view)} />
+      <MatchCard
+        match={match}
+        phase={phase}
+        spotsLeft={spotsLeft}
+        response={responseChip(view)}
+        manageHref={member.role === 'admin' ? `/admin/matches/${match.id}` : null}
+      />
       {phase !== 'played' && phase !== 'cancelled' && (
         // IMS can be slow: never hold the rest of the page for it.
         <Suspense fallback={null}>
