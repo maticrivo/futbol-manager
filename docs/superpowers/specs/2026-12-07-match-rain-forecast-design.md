@@ -87,8 +87,25 @@ A slot with a high chance and 0 mm (IMS often gives 80% with 0.00 mm) is
 shown as drizzle, not dry, so the level never says "no rain" next to a
 high percentage.
 
-The thresholds live in one pure function (`rainLevel`) with unit tests, so
-they can be tuned after a few rainy Tuesdays.
+### Thresholds are global settings
+
+The three numbers (drizzle chance 30%, rain 0.5 mm/h, heavy 4 mm/h) are
+app-wide settings, not per match, so admins can tune them after a few rainy
+Tuesdays without a deploy. They live in Admin → Settings, in a "Rain
+forecast levels" group:
+
+| Setting | Default | Valid |
+| --- | --- | --- |
+| `rainDrizzleChance` | 30 | integer 1–100 (%) |
+| `rainPlayableMm` | 0.5 | number > 0 and ≤ 100 (mm/h), below `rainHeavyMm` |
+| `rainHeavyMm` | 4 | number > 0 and ≤ 100 (mm/h), above `rainPlayableMm` |
+
+The "below/above" rule is checked against the saved value of the other
+setting when only one is changed. Thunderstorm and stormy codes always
+count as heavy and are not configurable. The levels are computed when the
+page renders, so a change shows on the next page load; the cached IMS
+response is not affected. `rainLevel` takes the thresholds as an argument,
+defaulting to the values above.
 
 ## What members see
 
@@ -149,7 +166,7 @@ is derived from that link and nothing else.
 Admins see the result on the admin match page, next to the venue:
 "Weather: Kfar Saba (1.2 km)" or "Weather: couldn't find this venue on the
 map". That way a link that can't be located is noticed before match day.
-Settings get no new field.
+The forecast location has no setting of its own.
 
 ## Failure handling
 

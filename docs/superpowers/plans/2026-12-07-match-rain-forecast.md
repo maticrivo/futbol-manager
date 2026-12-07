@@ -70,7 +70,15 @@
 - [ ] Copy in `messages/{en,es,he}.json`.
 - [ ] Home page / admin page tests stub `fetch` so they stay offline; add one assertion that the widget renders with a fixture.
 
-### Task 5: Verify
+### Task 5: Global rain thresholds (added after the first review)
+
+- [ ] `RainThresholds` + `DEFAULT_RAIN_THRESHOLDS` in `src/lib/rain.ts`; `rainLevel(slots, thresholds)`.
+- [ ] Settings keys `rainDrizzleChance`, `rainPlayableMm`, `rainHeavyMm` with defaults and validation (playable < heavy, against saved values).
+- [ ] `updateSettingsAction` reads them when present; `SettingsForm` gets a "Rain forecast levels" fieldset; copy in `en`, `es`, `he`.
+- [ ] `getMatchRainForecast` reads them from `getSettings`.
+- [ ] Tests: settings validation, action save/keep, custom thresholds in `rainLevel`, weather uses the saved thresholds.
+
+### Task 6: Verify
 
 - [ ] `npm run lint`, `npx tsc --noEmit`, `npm test`.
 - [ ] Browser check on the dev server (localhost) in en, es, he.
