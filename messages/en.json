@@ -497,7 +497,8 @@
       "weather": {
         "label": "Weather",
         "found": "{location} ({km} km)",
-        "notFound": "Couldn't find this venue on the map"
+        "notFound": "Couldn't find this venue on the map",
+        "unavailable": "Can't check right now: the map or IMS isn't responding"
       }
     }
   },

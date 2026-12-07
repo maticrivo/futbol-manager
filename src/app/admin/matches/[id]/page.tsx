@@ -190,7 +190,7 @@ export default async function AdminMatchPage({ params }: { params: Promise<{ id:
 
       {!finished && (
         <Suspense fallback={null}>
-          <VenueWeatherStatus venueUrl={current.venueUrl} />
+          <VenueWeatherStatus venueUrl={current.venueUrl} now={now} />
         </Suspense>
       )}
 

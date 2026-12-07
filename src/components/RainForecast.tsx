@@ -1,11 +1,10 @@
 import type { ReactNode } from 'react'
 import { getLocale, getTranslations } from 'next-intl/server'
-import { DateTime } from 'luxon'
 import { getDb } from '@/db'
 import type { Match } from '@/domain/matches'
 import { getMatchRainForecast } from '@/domain/weather'
 import type { RainLevel } from '@/lib/rain'
-import { formatTime, TZ } from '@/lib/time'
+import { formatTime } from '@/lib/time'
 import { Card } from '@/components/ui/Card'
 import { Badge } from '@/components/ui/Badge'
 import { Icon } from '@/components/ui/icons'
@@ -18,17 +17,16 @@ const tone = {
 } as const satisfies Record<RainLevel, string>
 
 /** Rain forecast for the match hours. Renders nothing when there is no forecast to show. */
-export default async function RainForecast({ match }: { match: Match }) {
+export default async function RainForecast({ match, now }: { match: Match; now: Date }) {
   const locale = await getLocale()
   const [forecast, t] = await Promise.all([
-    getMatchRainForecast(getDb(), match, locale),
+    getMatchRainForecast(getDb(), match, locale, now),
     getTranslations('weather'),
   ])
   if (!forecast) return null
 
-  const kickoff = DateTime.fromJSDate(match.kickoffAt, { zone: TZ })
-  const from = formatTime(kickoff.minus({ hours: 1 }).toJSDate(), locale)
-  const to = formatTime(kickoff.plus({ hours: 2 }).toJSDate(), locale)
+  const from = formatTime(forecast.from, locale)
+  const to = formatTime(forecast.to, locale)
   const mm = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(forecast.peakMm)
   const bidi = (chunks: ReactNode) => <bdi>{chunks}</bdi>
 

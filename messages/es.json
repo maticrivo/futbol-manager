@@ -497,7 +497,8 @@
       "weather": {
         "label": "Clima",
         "found": "{location} ({km} km)",
-        "notFound": "No se encontró la cancha en el mapa"
+        "notFound": "No se encontró la cancha en el mapa",
+        "unavailable": "No se puede verificar ahora: el mapa o el IMS no responden"
       }
     }
   },

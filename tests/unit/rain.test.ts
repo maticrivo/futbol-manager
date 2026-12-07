@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { matchWindowSlots, rainLevel, type RainSlot } from '@/lib/rain'
+import { rainLevel, type RainSlot } from '@/lib/rain'
+import { forecastHours, imsHourKey } from '@/lib/time'
+
+const matchWindowSlots = (kickoffAt: Date) => forecastHours(kickoffAt).map(imsHourKey)
 
 const slot = (mm: number, chance: number | null = 50, weatherCode: string | null = '1540'): RainSlot =>
   ({ mm, chance, weatherCode })
 
-describe('matchWindowSlots', () => {
+describe('forecastHours + imsHourKey', () => {
   it('covers an hour before to two hours after an on-the-hour kickoff', () => {
     // 20:00 Israel time in winter (UTC+2)
     expect(matchWindowSlots(new Date('2026-12-08T18:00:00Z'))).toEqual([

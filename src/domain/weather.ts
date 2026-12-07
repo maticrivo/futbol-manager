@@ -1,9 +1,11 @@
-import { and, eq, isNull } from 'drizzle-orm'
-import type { Executor } from '@/db'
+import { eq } from 'drizzle-orm'
+import type { Db } from '@/db'
 import { matches } from '@/db/schema'
 import { coordsFromMapUrl, isShortMapLink, nearestImsLocation, type ImsLocation } from '@/lib/geo'
 import { getSettings } from './settings'
-import { matchWindowSlots, rainLevel, type RainLevel, type RainSlot } from '@/lib/rain'
+import { rainLevel, type RainLevel, type RainSlot } from '@/lib/rain'
+import { forecastHours, imsHourKey } from '@/lib/time'
+import { lockMatch } from './entries'
 
 const IMS = 'https://ims.gov.il'
 // ims.gov.il serves its JSON to browsers; a bare client is sometimes refused.
@@ -18,9 +20,19 @@ export type RainForecast = {
   chance: number
   peakMm: number
   locationName: string
+  /** First and last forecast hour used (whole hours, Israel time). */
+  from: Date
+  to: Date
   /** When the app got this forecast from IMS (it is cached for up to an hour). */
   fetchedAt: Date
 }
+
+export type VenueLocation =
+  | { status: 'found'; location: ImsLocation; km: number }
+  /** No link, no coordinates in it, a short link that doesn't expand, or nothing within 15 km. */
+  | { status: 'notFound' }
+  /** Google or IMS didn't answer properly: try again later, the link may be fine. */
+  | { status: 'unavailable' }
 
 type WeatherMatch = Pick<typeof matches.$inferSelect, 'id' | 'kickoffAt' | 'venueUrl' | 'weatherLocationId'>
 
@@ -72,6 +84,8 @@ async function venueCoords(venueUrl: string) {
       headers: { 'User-Agent': USER_AGENT },
       signal: AbortSignal.timeout(TIMEOUT_MS),
     })
+    // Anything but a redirect (rate limit, outage, consent page) says nothing about the link.
+    if (res.status < 300 || res.status >= 400) throw new Error(`short link answered HTTP ${res.status}`)
     const next = res.headers.get('location')
     if (!next) return null
     url = new URL(next, url).toString()
@@ -82,52 +96,57 @@ async function venueCoords(venueUrl: string) {
 // Links that could not be located, so a bad link doesn't hit Google on every page view.
 const failedLookups = new Map<string, number>()
 
-/**
- * The IMS point nearest a venue map link, with its distance, or null when the link
- * can't be located (no coordinates, short link that doesn't expand, nothing within 15 km).
- */
-export async function locateVenue(
-  venueUrl: string | null,
-  locale: string,
-): Promise<{ location: ImsLocation; km: number } | null> {
-  if (!venueUrl) return null
+/** The IMS point nearest a venue map link, with its distance. */
+export async function locateVenue(venueUrl: string | null, locale: string, now: Date): Promise<VenueLocation> {
+  if (!venueUrl) return { status: 'notFound' }
   const failedAt = failedLookups.get(venueUrl)
-  if (failedAt !== undefined && Date.now() - failedAt < FAILED_LOOKUP_TTL_MS) return null
+  if (failedAt !== undefined && now.getTime() - failedAt < FAILED_LOOKUP_TTL_MS) return { status: 'notFound' }
   try {
     const coords = await venueCoords(venueUrl)
     const nearest = coords ? nearestImsLocation(coords, await listImsLocations(locale)) : null
-    if (!nearest) failedLookups.set(venueUrl, Date.now())
-    return nearest
+    if (!nearest) {
+      failedLookups.set(venueUrl, now.getTime())
+      return { status: 'notFound' }
+    }
+    return { status: 'found', ...nearest }
   } catch (error) {
-    // Network or IMS trouble: not the link's fault, so don't remember it as a failure.
+    // Network, Google or IMS trouble: not the link's fault, so don't remember it as a failure.
     console.warn('[weather] could not locate venue', { venueUrl, error: String(error) })
-    return null
+    return { status: 'unavailable' }
   }
 }
 
 /** The match's forecast point: the stored one, or derived from its venue link and stored. */
-async function matchLocation(db: Executor, match: WeatherMatch, locale: string): Promise<ImsLocation | null> {
+async function matchLocation(db: Db, match: WeatherMatch, locale: string, now: Date): Promise<ImsLocation | null> {
   if (match.weatherLocationId !== null) {
     const stored = (await listImsLocations(locale)).find(l => l.lid === match.weatherLocationId)
     if (stored) return stored
   }
-  const located = await locateVenue(match.venueUrl, locale)
-  if (!located) return null
-  // Only fill it while the venue link is still the one it was derived from.
-  await db.update(matches)
-    .set({ weatherLocationId: located.location.lid })
-    .where(and(
-      eq(matches.id, match.id),
-      match.venueUrl === null ? isNull(matches.venueUrl) : eq(matches.venueUrl, match.venueUrl),
-    ))
+  const located = await locateVenue(match.venueUrl, locale, now)
+  if (located.status !== 'found') return null
+  await db.transaction(async tx => {
+    const current = await lockMatch(tx, match.id)
+    // Only fill it while the venue link is still the one it was derived from.
+    if (current && current.venueUrl === match.venueUrl) {
+      await tx.update(matches).set({ weatherLocationId: located.location.lid }).where(eq(matches.id, match.id))
+    }
+  })
   return located.location
+}
+
+/** A number IMS sent as a string; blank or missing means "not forecast". */
+function imsNumber(value: unknown): number | null {
+  if (typeof value === 'number') return Number.isFinite(value) ? value : null
+  if (typeof value !== 'string' || value.trim() === '') return null
+  const n = Number(value)
+  return Number.isFinite(n) ? n : null
 }
 
 function parseSlot(raw: unknown): RainSlot | null {
   if (!isRecord(raw)) return null
-  const chance = raw.rain_chance === null || raw.rain_chance === undefined ? null : Number(raw.rain_chance)
-  const mm = Number(raw.rain ?? 0)
-  if (chance === null || !Number.isFinite(chance) || !Number.isFinite(mm)) return null
+  const chance = imsNumber(raw.rain_chance)
+  const mm = imsNumber(raw.rain)
+  if (chance === null || mm === null) return null
   const code = raw.weather_code
   return { chance, mm, weatherCode: typeof code === 'string' || typeof code === 'number' ? String(code) : null }
 }
@@ -136,21 +155,27 @@ function parseSlot(raw: unknown): RainSlot | null {
  * The rain forecast for the match hours, or null when there is none to show: the venue
  * can't be located, IMS has no (complete) forecast for those hours yet, or IMS failed.
  * Never throws.
+ *
+ * Known limit: a 200 answer that isn't valid forecast JSON (an IMS maintenance page) sits in
+ * Next's fetch cache like any other, so the widget can stay hidden up to an hour after IMS recovers.
  */
 export async function getMatchRainForecast(
-  db: Executor,
+  db: Db,
   match: WeatherMatch,
   locale: string,
+  now: Date,
 ): Promise<RainForecast | null> {
   try {
-    const location = await matchLocation(db, match, locale)
+    const location = await matchLocation(db, match, locale, now)
     if (!location) return null
     const { body, date } = await imsGet(`/${imsLang(locale)}/full_forecast_data/${location.lid}`, FORECAST_TTL_S)
     if (!isRecord(body) || !isRecord(body.data)) throw new Error('unexpected full_forecast_data shape')
     const days = body.data
 
+    const hours = forecastHours(match.kickoffAt)
     const slots: RainSlot[] = []
-    for (const { date: day, hour } of matchWindowSlots(match.kickoffAt)) {
+    for (const at of hours) {
+      const { date: day, hour } = imsHourKey(at)
       const dayData = days[day]
       const slot = isRecord(dayData) && isRecord(dayData.hourly) ? parseSlot(dayData.hourly[hour]) : null
       if (!slot) return null // too far ahead, or an incomplete forecast
@@ -163,7 +188,13 @@ export async function getMatchRainForecast(
       playableMm: settings.rainPlayableMm,
       heavyMm: settings.rainHeavyMm,
     }
-    return { ...rainLevel(slots, thresholds), locationName: location.name, fetchedAt: date ?? new Date() }
+    return {
+      ...rainLevel(slots, thresholds),
+      locationName: location.name,
+      from: hours[0],
+      to: hours[hours.length - 1],
+      fetchedAt: date ?? now,
+    }
   } catch (error) {
     console.warn('[weather] no forecast', { matchId: match.id, error: String(error) })
     return null

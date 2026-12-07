@@ -64,7 +64,7 @@ export default async function Home() {
       {phase !== 'played' && phase !== 'cancelled' && (
         // IMS can be slow: never hold the rest of the page for it.
         <Suspense fallback={null}>
-          <RainForecast match={match} />
+          <RainForecast match={match} now={now} />
         </Suspense>
       )}
       {(view.bagDuty || bagHolder) && <BagDutyPanel duty={view.bagDuty} holder={bagHolder} />}

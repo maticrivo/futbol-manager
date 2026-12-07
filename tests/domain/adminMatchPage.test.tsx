@@ -293,6 +293,5 @@ it('shows which forecast point the venue link resolves to', async () => {
 
   await testDb.update(matches).set({ venueUrl: 'https://maps.google.com/?q=Nowhere' }).where(eq(matches.id, match.id))
   const html = await render()
-  expect(html).toContain('data-weather-location=""')
-  expect(html).toContain('notFound')
+  expect(html).toContain('data-weather-location="notFound"')
 })

@@ -78,7 +78,13 @@
 - [ ] `getMatchRainForecast` reads them from `getSettings`.
 - [ ] Tests: settings validation, action save/keep, custom thresholds in `rainLevel`, weather uses the saved thresholds.
 
-### Task 6: Verify
+### Task 6: Review fixes
+
+- [ ] A non-redirect answer from Google is "unavailable", not a bad link; `locateVenue` returns `found | notFound | unavailable` and the admin line shows each.
+- [ ] Window math moves to `forecastHours` / `imsHourKey` in `src/lib/time.ts`; the card shows the hours actually used.
+- [ ] Blank IMS values count as not forecast; `now` is passed in; the location is stored under `lockMatch`.
+
+### Task 7: Verify
 
 - [ ] `npm run lint`, `npx tsc --noEmit`, `npm test`.
 - [ ] Browser check on the dev server (localhost) in en, es, he.

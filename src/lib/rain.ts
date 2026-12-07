@@ -1,6 +1,3 @@
-import { DateTime } from 'luxon'
-import { TZ } from './time'
-
 export type RainLevel = 'dry' | 'drizzle' | 'rain' | 'heavy'
 
 /** One hourly IMS forecast slot, already parsed. */
@@ -9,9 +6,6 @@ export type RainSlot = {
   mm: number
   weatherCode: string | null
 }
-
-/** An hourly slot key in Israel time, as IMS publishes it. */
-export type SlotKey = { date: string; hour: string }
 
 /** The admin-configurable thresholds between levels (see Admin → Settings). */
 export type RainThresholds = {
@@ -27,22 +21,6 @@ export const DEFAULT_RAIN_THRESHOLDS: RainThresholds = { drizzleChance: 30, play
 
 /** IMS weather codes for thunderstorms and stormy weather: lightning stops play. */
 export const STORM_CODES = new Set(['1020', '1510'])
-
-/**
- * Hourly slots from one hour before kickoff to two hours after it, in Israel time.
- * For a 20:00 kickoff: 19:00, 20:00, 21:00 and 22:00.
- */
-export function matchWindowSlots(kickoffAt: Date): SlotKey[] {
-  const kickoff = DateTime.fromJSDate(kickoffAt, { zone: TZ })
-  const first = kickoff.minus({ hours: 1 }).startOf('hour')
-  const end = kickoff.plus({ hours: 2 })
-  const last = end.equals(end.startOf('hour')) ? end : end.startOf('hour').plus({ hours: 1 })
-  const slots: SlotKey[] = []
-  for (let at = first; at <= last; at = at.plus({ hours: 1 })) {
-    slots.push({ date: at.toISODate()!, hour: at.toFormat('HH:00') })
-  }
-  return slots
-}
 
 export function rainLevel(
   slots: RainSlot[],

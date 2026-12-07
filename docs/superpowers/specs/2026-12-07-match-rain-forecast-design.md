@@ -161,11 +161,15 @@ is derived from that link and nothing else.
    link that doesn't expand, nearest point too far), the column stays
    `NULL` and the widget is hidden. Failed lookups are remembered in memory
    for an hour per server instance, so a bad link doesn't hit Google on
-   every page view.
+   every page view. Only a redirect without a target counts as a bad link:
+   any other answer from Google (429, 5xx, a consent page) or a network or
+   IMS error means "unavailable", which is neither remembered nor stored.
 
 Admins see the result on the admin match page, next to the venue:
 "Weather: Kfar Saba (1.2 km)" or "Weather: couldn't find this venue on the
-map". That way a link that can't be located is noticed before match day.
+map", or "Weather: can't check right now" when Google or IMS isn't
+answering. That way a link that can't be located is noticed before match
+day, without blaming a good link for an outage.
 The forecast location has no setting of its own.
 
 ## Failure handling
@@ -176,13 +180,23 @@ reason) and returns `null`, and the widget is not rendered. The home page
 renders the forecast inside a `Suspense` boundary, so a slow IMS never
 delays the roster or the answer buttons.
 
+Known limit: a `200` answer from IMS that isn't valid forecast JSON (for
+example a maintenance page) is cached by Next's fetch cache like a good
+one, so the widget can stay hidden for up to an hour after IMS recovers.
+Accepted: avoiding it would mean replacing the shared fetch cache with a
+hand-made one, for a rare outage that only hides an advisory card.
+
 ## Code shape
 
-- `src/domain/weather.ts`: `fetchImsForecast(lid)`,
-  `matchWindowSlots(kickoffAt)`, `rainLevel(slots)`, and
-  `getMatchRainForecast(db, match, locale)` (derives and stores the
+- `src/lib/rain.ts`: `rainLevel(slots, thresholds)`, the pure level rules.
+- `src/domain/weather.ts`: `listImsLocations(locale)`,
+  `locateVenue(url, locale, now)`, and
+  `getMatchRainForecast(db, match, locale, now)` (derives and stores the
   location if needed), which returns
-  `{ level, chance, peakMm, from, to, locationName, fetchedAt } | null`.
+  `{ level, chance, peakMm, from, to, locationName, fetchedAt } | null`;
+  `from`/`to` are the first and last whole hours actually used.
+- `src/lib/time.ts`: `forecastHours(kickoffAt)` and `imsHourKey(at)`, the
+  window math (all match-time math lives there).
 - `src/components/RainForecast.tsx`: an async server component.
 - `src/lib/geo.ts`: `coordsFromMapUrl(url)` (pure parsing),
   `expandShortLink(url)`, `nearestImsLocation(coords, locations)`.
@@ -195,7 +209,7 @@ delays the roster or the answer buttons.
 
 ## Testing
 
-- Unit tests for `matchWindowSlots` (on the hour, half past, crossing
+- Unit tests for `forecastHours` (on the hour, half past, crossing
   midnight, DST changes) and `rainLevel` (each level boundary,
   thunderstorm override, high chance with 0 mm).
 - `getMatchRainForecast` against recorded IMS JSON fixtures, with `fetch`
