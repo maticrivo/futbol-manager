@@ -148,6 +148,18 @@
       "holder": "Currently has the bag: <name></name>"
     }
   },
+  "weather": {
+    "title": "Rain forecast",
+    "level": {
+      "dry": "No rain expected",
+      "drizzle": "Drizzle, you'll barely get wet",
+      "rain": "Some rain, still playable",
+      "heavy": "Heavy rain, likely no football"
+    },
+    "chance": "Chance of rain <bidi>{chance}%</bidi>",
+    "peak": "up to <bidi>{mm} mm/h</bidi>",
+    "source": "IMS forecast · {location} · updated <bidi>{time}</bidi>"
+  },
   "queue": {
     "title": "Waiting list",
     "empty": "No one is on the waiting list.",
@@ -471,6 +483,11 @@
         "confirm": "Delete this match and all its signups?",
         "submit": "Delete",
         "submitting": "Deleting…"
+      },
+      "weather": {
+        "label": "Weather",
+        "found": "{location} ({km} km)",
+        "notFound": "Couldn't find this venue on the map"
       }
     }
   },

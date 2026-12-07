@@ -1,3 +1,4 @@
+import { Suspense } from 'react'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import { getLocale, getTranslations } from 'next-intl/server'
@@ -12,6 +13,7 @@ import LocalizedCopyMessage from '@/components/LocalizedCopyMessage'
 import EditMatchForm from '@/components/EditMatchForm'
 import GuestPayments from '@/components/GuestPayments'
 import ResponsesPanel from '@/components/ResponsesPanel'
+import VenueWeatherStatus from '@/components/VenueWeatherStatus'
 import { getDb } from '@/db'
 import { entries } from '@/db/schema'
 import { listGuestPayments, type MatchGuestPayment } from '@/domain/billing'
@@ -184,6 +186,12 @@ export default async function AdminMatchPage({ params }: { params: Promise<{ id:
           <h2 className="text-xl font-semibold text-ink">{t('match.copy.rosterTitle')}</h2>
           <LocalizedCopyMessage variants={rosterCopies} defaultLocale={locale} label={t('match.copy.rosterButton')} />
         </Card>
+      )}
+
+      {!finished && (
+        <Suspense fallback={null}>
+          <VenueWeatherStatus venueUrl={current.venueUrl} />
+        </Suspense>
       )}
 
       <EditMatchForm

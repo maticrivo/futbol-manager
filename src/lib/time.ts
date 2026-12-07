@@ -60,3 +60,7 @@ export function formatMoney(agorot: number, locale: string): string {
     currency: 'ILS',
   }).format(agorot / 100)
 }
+
+export function formatTime(date: Date, locale: string): string {
+  return new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', timeZone: TZ }).format(date)
+}

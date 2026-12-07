@@ -148,6 +148,18 @@
       "holder": "Actualmente tiene el bolso: <name></name>"
     }
   },
+  "weather": {
+    "title": "Pronóstico de lluvia",
+    "level": {
+      "dry": "No se espera lluvia",
+      "drizzle": "Llovizna, casi ni te mojás",
+      "rain": "Algo de lluvia, se puede jugar",
+      "heavy": "Lluvia fuerte, difícil que se juegue"
+    },
+    "chance": "Probabilidad de lluvia <bidi>{chance}%</bidi>",
+    "peak": "hasta <bidi>{mm} mm/h</bidi>",
+    "source": "Pronóstico IMS · {location} · actualizado <bidi>{time}</bidi>"
+  },
   "queue": {
     "title": "Lista de espera",
     "empty": "No hay nadie en la lista de espera.",
@@ -471,6 +483,11 @@
         "confirm": "¿Eliminar este partido y todas sus inscripciones?",
         "submit": "Eliminar",
         "submitting": "Eliminando…"
+      },
+      "weather": {
+        "label": "Clima",
+        "found": "{location} ({km} km)",
+        "notFound": "No se encontró la cancha en el mapa"
       }
     }
   },
