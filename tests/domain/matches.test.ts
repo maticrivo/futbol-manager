@@ -28,6 +28,9 @@ it('returns the documented defaults', async () => {
     bagDrawMinutesBeforeKickoff: 60,
     payboxUrl: '',
     fieldRentAgorot: 0,
+    rainDrizzleChance: 30,
+    rainPlayableMm: 0.5,
+    rainHeavyMm: 4,
   })
 })
 
@@ -92,6 +95,9 @@ describe('settings management', () => {
       bagDrawMinutesBeforeKickoff: 60,
       payboxUrl: '',
       fieldRentAgorot: 0,
+      rainDrizzleChance: 30,
+      rainPlayableMm: 0.5,
+      rainHeavyMm: 4,
     })
 
     const persisted = await getSettings(testDb)

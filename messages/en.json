@@ -358,7 +358,17 @@
       "venueUrl": "Venue map link",
       "venueUrlHint": "Google Maps link shown when players tap the venue (optional).",
       "payboxUrl": "Paybox group link",
-      "payboxUrlHint": "Paybox group invite link shown on members' bills (optional)."
+      "payboxUrlHint": "Paybox group invite link shown on members' bills (optional).",
+      "rain": {
+        "title": "Rain forecast levels",
+        "hint": "How the forecast on the home page picks a level, from the wettest hour between 1 hour before and 2 hours after kickoff. Thunderstorms always count as heavy rain.",
+        "drizzleChance": "Drizzle from this chance of rain (%)",
+        "drizzleChanceHint": "Even with 0 mm forecast, a chance this high shows drizzle instead of no rain.",
+        "playableMm": "Some rain from (mm per hour)",
+        "playableMmHint": "Below this it is drizzle. Must be lower than heavy rain.",
+        "heavyMm": "Heavy rain from (mm per hour)",
+        "heavyMmHint": "From this amount the forecast says we likely can't play."
+      }
     },
     "audit": {
       "title": "Audit log",

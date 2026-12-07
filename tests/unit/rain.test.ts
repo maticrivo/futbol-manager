@@ -71,3 +71,12 @@ describe('rainLevel', () => {
     expect(rainLevel([slot(0.2, 40, '1510')]).level).toBe('heavy')
   })
 })
+
+it('applies custom thresholds', () => {
+  const thresholds = { drizzleChance: 60, playableMm: 2, heavyMm: 8 }
+  expect(rainLevel([slot(0, 50)], thresholds).level).toBe('dry')
+  expect(rainLevel([slot(1.5)], thresholds).level).toBe('drizzle')
+  expect(rainLevel([slot(4)], thresholds).level).toBe('rain')
+  expect(rainLevel([slot(8)], thresholds).level).toBe('heavy')
+  expect(rainLevel([slot(0, 10, '1020')], thresholds).level).toBe('heavy')
+})

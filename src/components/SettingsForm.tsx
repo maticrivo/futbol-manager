@@ -17,6 +17,9 @@ export default function SettingsForm({
   queueWindowMinutes,
   payboxUrl,
   bagDrawMinutesBeforeKickoff,
+  rainDrizzleChance,
+  rainPlayableMm,
+  rainHeavyMm,
 }: {
   capacity: number
   costShekels: string
@@ -27,6 +30,9 @@ export default function SettingsForm({
   queueWindowMinutes: number
   payboxUrl: string
   bagDrawMinutesBeforeKickoff: number
+  rainDrizzleChance: number
+  rainPlayableMm: number
+  rainHeavyMm: number
 }) {
   const t = useTranslations()
   const [state, formAction] = useActionState(updateSettingsAction, null)
@@ -134,6 +140,47 @@ export default function SettingsForm({
           className="w-full rounded-[var(--radius-md)] border border-line bg-surface px-3.5 py-2.5 text-sm text-ink focus:border-primary focus:outline-none focus:ring-1 focus:ring-focus"
         />
       </Field>
+
+      <fieldset className="space-y-4 border-t border-line pt-4">
+        <legend className="text-base font-semibold text-ink">{t('admin.settings.rain.title')}</legend>
+        <p className="text-xs text-muted">{t('admin.settings.rain.hint')}</p>
+        <Field label={t('admin.settings.rain.drizzleChance')} hint={t('admin.settings.rain.drizzleChanceHint')} required>
+          <input
+            name="rainDrizzleChance"
+            type="number"
+            min={1}
+            max={100}
+            step={1}
+            required
+            defaultValue={rainDrizzleChance}
+            className="w-full rounded-[var(--radius-md)] border border-line bg-surface px-3.5 py-2.5 text-sm text-ink focus:border-primary focus:outline-none focus:ring-1 focus:ring-focus"
+          />
+        </Field>
+        <Field label={t('admin.settings.rain.playableMm')} hint={t('admin.settings.rain.playableMmHint')} required>
+          <input
+            name="rainPlayableMm"
+            type="number"
+            min={0.1}
+            max={100}
+            step={0.1}
+            required
+            defaultValue={rainPlayableMm}
+            className="w-full rounded-[var(--radius-md)] border border-line bg-surface px-3.5 py-2.5 text-sm text-ink focus:border-primary focus:outline-none focus:ring-1 focus:ring-focus"
+          />
+        </Field>
+        <Field label={t('admin.settings.rain.heavyMm')} hint={t('admin.settings.rain.heavyMmHint')} required>
+          <input
+            name="rainHeavyMm"
+            type="number"
+            min={0.1}
+            max={100}
+            step={0.1}
+            required
+            defaultValue={rainHeavyMm}
+            className="w-full rounded-[var(--radius-md)] border border-line bg-surface px-3.5 py-2.5 text-sm text-ink focus:border-primary focus:outline-none focus:ring-1 focus:ring-focus"
+          />
+        </Field>
+      </fieldset>
 
       <div className="pt-2">
         <SubmitButton label={t('admin.settings.save')} pendingLabel={t('admin.settings.saving')} primary />

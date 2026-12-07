@@ -2,6 +2,7 @@ import { and, eq, isNull } from 'drizzle-orm'
 import type { Executor } from '@/db'
 import { matches } from '@/db/schema'
 import { coordsFromMapUrl, isShortMapLink, nearestImsLocation, type ImsLocation } from '@/lib/geo'
+import { getSettings } from './settings'
 import { matchWindowSlots, rainLevel, type RainLevel, type RainSlot } from '@/lib/rain'
 
 const IMS = 'https://ims.gov.il'
@@ -156,7 +157,13 @@ export async function getMatchRainForecast(
       slots.push(slot)
     }
 
-    return { ...rainLevel(slots), locationName: location.name, fetchedAt: date ?? new Date() }
+    const settings = await getSettings(db)
+    const thresholds = {
+      drizzleChance: settings.rainDrizzleChance,
+      playableMm: settings.rainPlayableMm,
+      heavyMm: settings.rainHeavyMm,
+    }
+    return { ...rainLevel(slots, thresholds), locationName: location.name, fetchedAt: date ?? new Date() }
   } catch (error) {
     console.warn('[weather] no forecast', { matchId: match.id, error: String(error) })
     return null

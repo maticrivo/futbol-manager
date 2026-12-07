@@ -13,12 +13,18 @@ export type RainSlot = {
 /** An hourly slot key in Israel time, as IMS publishes it. */
 export type SlotKey = { date: string; hour: string }
 
-/** Peak hour at or above this is heavy rain: likely no football. */
-export const HEAVY_MM = 4
-/** Peak hour at or above this is real rain, though still playable. */
-export const RAIN_MM = 0.5
-/** A chance this high means "maybe drizzle", even with 0 mm forecast. */
-export const DRIZZLE_CHANCE = 30
+/** The admin-configurable thresholds between levels (see Admin → Settings). */
+export type RainThresholds = {
+  /** A chance this high (%) means "maybe drizzle", even with 0 mm forecast. */
+  drizzleChance: number
+  /** Peak hour at or above this (mm) is real rain, though still playable. */
+  playableMm: number
+  /** Peak hour at or above this (mm) is heavy rain: likely no football. */
+  heavyMm: number
+}
+
+export const DEFAULT_RAIN_THRESHOLDS: RainThresholds = { drizzleChance: 30, playableMm: 0.5, heavyMm: 4 }
+
 /** IMS weather codes for thunderstorms and stormy weather: lightning stops play. */
 export const STORM_CODES = new Set(['1020', '1510'])
 
@@ -38,15 +44,18 @@ export function matchWindowSlots(kickoffAt: Date): SlotKey[] {
   return slots
 }
 
-export function rainLevel(slots: RainSlot[]): { level: RainLevel; chance: number; peakMm: number } {
+export function rainLevel(
+  slots: RainSlot[],
+  thresholds: RainThresholds = DEFAULT_RAIN_THRESHOLDS,
+): { level: RainLevel; chance: number; peakMm: number } {
   const chance = Math.max(0, ...slots.map(s => s.chance ?? 0))
   const peakMm = Math.max(0, ...slots.map(s => s.mm))
   const storm = slots.some(s => s.weatherCode !== null && STORM_CODES.has(s.weatherCode))
 
   let level: RainLevel
-  if (storm || peakMm >= HEAVY_MM) level = 'heavy'
-  else if (peakMm >= RAIN_MM) level = 'rain'
-  else if (peakMm > 0 || chance >= DRIZZLE_CHANCE) level = 'drizzle'
+  if (storm || peakMm >= thresholds.heavyMm) level = 'heavy'
+  else if (peakMm >= thresholds.playableMm) level = 'rain'
+  else if (peakMm > 0 || chance >= thresholds.drizzleChance) level = 'drizzle'
   else level = 'dry'
 
   return { level, chance, peakMm }

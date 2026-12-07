@@ -282,6 +282,17 @@ export async function updateSettingsAction(_prev: ActionResult | null, formData:
   }
   patch.bagDrawMinutesBeforeKickoff = bagDrawMinutesBeforeKickoff
 
+  // Rain thresholds are optional: a form without them keeps the saved values.
+  for (const key of ['rainDrizzleChance', 'rainPlayableMm', 'rainHeavyMm'] as const) {
+    const raw = stringField(formData, key).trim()
+    if (raw === '') continue
+    const value = Number(raw)
+    if (!Number.isFinite(value)) {
+      return { ok: false, code: 'INVALID_SETTING' }
+    }
+    patch[key] = value
+  }
+
   const result = await updateSettings(db, admin.id, patch)
   if (!result.ok) {
     return { ok: false, code: result.code }

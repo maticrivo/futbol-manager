@@ -358,7 +358,17 @@
       "venueUrl": "Link del mapa del lugar",
       "venueUrlHint": "Link de Google Maps que se abre al tocar el lugar (opcional).",
       "payboxUrl": "Link del grupo de Paybox",
-      "payboxUrlHint": "Link de invitación al grupo de Paybox que se muestra en la cuenta de los miembros (opcional)."
+      "payboxUrlHint": "Link de invitación al grupo de Paybox que se muestra en la cuenta de los miembros (opcional).",
+      "rain": {
+        "title": "Niveles del pronóstico de lluvia",
+        "hint": "Cómo el pronóstico de la página de inicio elige el nivel, según la hora más lluviosa entre 1 hora antes y 2 horas después del inicio. Las tormentas eléctricas siempre cuentan como lluvia fuerte.",
+        "drizzleChance": "Llovizna desde esta probabilidad de lluvia (%)",
+        "drizzleChanceHint": "Aunque el pronóstico sea de 0 mm, con esta probabilidad se muestra llovizna en vez de sin lluvia.",
+        "playableMm": "Algo de lluvia desde (mm por hora)",
+        "playableMmHint": "Por debajo es llovizna. Tiene que ser menor que lluvia fuerte.",
+        "heavyMm": "Lluvia fuerte desde (mm por hora)",
+        "heavyMmHint": "Desde esta cantidad el pronóstico dice que difícilmente se juegue."
+      }
     },
     "audit": {
       "title": "Registro de actividad",

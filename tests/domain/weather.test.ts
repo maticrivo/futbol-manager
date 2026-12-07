@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { matches } from '@/db/schema'
+import { matches, settings } from '@/db/schema'
 import { createMatchForDate, type Match } from '@/domain/matches'
 import { getMatchRainForecast, locateVenue } from '@/domain/weather'
 import { resetDb, testDb } from '../db'
@@ -88,4 +88,18 @@ it('locates the venue with its distance for the admin page', async () => {
   const located = await locateVenue(SHORT, 'en')
   expect(located?.location).toMatchObject({ lid: 16, name: 'Kfar Sava' })
   expect(located?.km).toBeCloseTo(1.2, 1)
+})
+
+it('uses the global rain thresholds from settings', async () => {
+  const match = await createMatchForDate(testDb, '2027-03-30')
+  // The default forecast peaks at 1.2 mm with 70%: some rain with the default thresholds.
+  await testDb.insert(settings).values([
+    { key: 'rainPlayableMm', value: '2' },
+    { key: 'rainDrizzleChance', value: '80' },
+  ])
+  expect(await getMatchRainForecast(testDb, match, 'en')).toMatchObject({ level: 'drizzle' })
+
+  await testDb.update(settings).set({ value: '1' }).where(eq(settings.key, 'rainPlayableMm'))
+  await testDb.insert(settings).values({ key: 'rainHeavyMm', value: '1.2' })
+  expect(await getMatchRainForecast(testDb, await reload(match), 'en')).toMatchObject({ level: 'heavy' })
 })
