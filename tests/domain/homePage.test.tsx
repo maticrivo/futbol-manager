@@ -234,3 +234,15 @@ it('does not show the manage link to a regular member', async () => {
   expect(html).not.toContain(`href="/admin/matches/${match.id}"`)
   expect(html).not.toContain('dashboard.manageMatch')
 })
+
+it('links an admin to the admin dashboard when no match is scheduled', async () => {
+  const admin = (await createMember(testDb, { name: 'Boss', role: 'admin' })).member
+  const html = await render(admin)
+  expect(html).toContain('href="/admin"')
+  expect(html).toContain('>admin<')
+})
+
+it('does not show the admin shortcut to a regular member when no match is scheduled', async () => {
+  const viewer = (await createMember(testDb, { name: 'Viewer' })).member
+  expect(await render(viewer)).not.toContain('href="/admin"')
+})
