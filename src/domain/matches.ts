@@ -123,7 +123,11 @@ export async function updateMatch(
 
     const updates: Partial<typeof matches.$inferInsert> = { updatedAt: now }
     if (venue !== undefined) updates.venue = venue
-    if (venueUrl !== undefined) updates.venueUrl = venueUrl
+    if (venueUrl !== undefined && venueUrl !== match.venueUrl) {
+      updates.venueUrl = venueUrl
+      // The forecast point follows the venue: derive it again from the new link on next read.
+      updates.weatherLocationId = null
+    }
     if (notes !== undefined) updates.notes = notes
     if (patch.capacity !== undefined) updates.capacity = patch.capacity
     if (patch.costAgorot !== undefined) updates.costAgorot = patch.costAgorot

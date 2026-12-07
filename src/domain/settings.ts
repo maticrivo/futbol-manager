@@ -2,6 +2,7 @@ import { eq } from 'drizzle-orm'
 import type { Db, Executor } from '@/db'
 import { users, settings } from '@/db/schema'
 import { err, ok, type Result } from '@/lib/result'
+import { DEFAULT_RAIN_THRESHOLDS } from '@/lib/rain'
 import { isHttpUrl, splitVenue } from '@/lib/venue'
 import { writeAudit } from './audit'
 
@@ -15,6 +16,10 @@ export type Settings = {
   payboxUrl: string
   bagDrawMinutesBeforeKickoff: number
   fieldRentAgorot: number
+  /** Rain forecast thresholds: see RainThresholds in src/lib/rain.ts. */
+  rainDrizzleChance: number
+  rainPlayableMm: number
+  rainHeavyMm: number
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -27,6 +32,9 @@ export const DEFAULT_SETTINGS: Settings = {
   payboxUrl: '',
   bagDrawMinutesBeforeKickoff: 60,
   fieldRentAgorot: 0,
+  rainDrizzleChance: DEFAULT_RAIN_THRESHOLDS.drizzleChance,
+  rainPlayableMm: DEFAULT_RAIN_THRESHOLDS.playableMm,
+  rainHeavyMm: DEFAULT_RAIN_THRESHOLDS.heavyMm,
 }
 
 const VALID_SETTING_KEYS: Set<string> = new Set([
@@ -39,6 +47,9 @@ const VALID_SETTING_KEYS: Set<string> = new Set([
   'payboxUrl',
   'bagDrawMinutesBeforeKickoff',
   'fieldRentAgorot',
+  'rainDrizzleChance',
+  'rainPlayableMm',
+  'rainHeavyMm',
 ])
 
 const KICKOFF_REGEX = /^(?:[01]\d|2[0-3]):[0-5]\d$/
@@ -82,6 +93,9 @@ export async function getSettings(db: Executor): Promise<Settings> {
     payboxUrl: payboxVal ?? DEFAULT_SETTINGS.payboxUrl,
     bagDrawMinutesBeforeKickoff: parseNumericSetting(bagDrawVal, DEFAULT_SETTINGS.bagDrawMinutesBeforeKickoff),
     fieldRentAgorot: parseNumericSetting(fieldRentVal, DEFAULT_SETTINGS.fieldRentAgorot),
+    rainDrizzleChance: parseNumericSetting(map.get('rainDrizzleChance'), DEFAULT_SETTINGS.rainDrizzleChance),
+    rainPlayableMm: parseNumericSetting(map.get('rainPlayableMm'), DEFAULT_SETTINGS.rainPlayableMm),
+    rainHeavyMm: parseNumericSetting(map.get('rainHeavyMm'), DEFAULT_SETTINGS.rainHeavyMm),
   }
 }
 
@@ -162,6 +176,32 @@ export async function updateSettings(
       patch.fieldRentAgorot < 0 ||
       patch.fieldRentAgorot > 2147483647
     ) {
+      return err('INVALID_SETTING')
+    }
+  }
+
+  if (patch.rainDrizzleChance !== undefined) {
+    if (
+      typeof patch.rainDrizzleChance !== 'number' ||
+      !Number.isInteger(patch.rainDrizzleChance) ||
+      patch.rainDrizzleChance < 1 ||
+      patch.rainDrizzleChance > 100
+    ) {
+      return err('INVALID_SETTING')
+    }
+  }
+
+  for (const key of ['rainPlayableMm', 'rainHeavyMm'] as const) {
+    const value = patch[key]
+    if (value !== undefined && (typeof value !== 'number' || !Number.isFinite(value) || value <= 0 || value > 100)) {
+      return err('INVALID_SETTING')
+    }
+  }
+
+  if (patch.rainPlayableMm !== undefined || patch.rainHeavyMm !== undefined) {
+    // Playable rain must stay below heavy rain, also against the saved value of the other one.
+    const current = await getSettings(db)
+    if ((patch.rainPlayableMm ?? current.rainPlayableMm) >= (patch.rainHeavyMm ?? current.rainHeavyMm)) {
       return err('INVALID_SETTING')
     }
   }

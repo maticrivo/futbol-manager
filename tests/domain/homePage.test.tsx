@@ -6,6 +6,7 @@ import { createMatchForDate } from '@/domain/matches'
 import { createMember, type Member } from '@/domain/members'
 import { requireMember } from '@/lib/auth'
 import { resetDb, testDb } from '../db'
+import { evening, imsForecast, stubImsFetch } from '../helpers/ims'
 
 vi.mock('next-intl/server', () => {
   const t = Object.assign((key: string) => key, { rich: (key: string) => key, has: () => true })
@@ -44,10 +45,14 @@ beforeEach(async () => {
   vi.clearAllMocks()
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(open)
+  ims = stubImsFetch(imsForecast(16, { '2027-03-30': evening(['0.00', '0.80', '1.20', '0.10'], ['30', '70', '60', '40']) }))
 })
 afterEach(() => {
   vi.useRealTimers()
+  vi.unstubAllGlobals()
 })
+
+let ims: ReturnType<typeof stubImsFetch>
 
 async function render(viewer: Member) {
   vi.mocked(requireMember).mockResolvedValue(viewer)
@@ -201,4 +206,17 @@ it('hides the stale holder once the match has started', async () => {
   const html = await render(viewer)
   expect(html).not.toContain('bag.holder')
   expect(html).toContain('bag.actual')
+})
+
+it('shows the rain level for the match hours, and nothing when IMS has no forecast', async () => {
+  const { viewer } = await scenario()
+  const html = await render(viewer)
+  expect(html).toContain('data-rain-level="rain"')
+  expect(html).toContain('level.rain')
+
+  vi.spyOn(console, 'warn').mockImplementation(() => {})
+  ims.state.imsDown = true
+  const without = await render(viewer)
+  expect(without).not.toContain('data-rain-level')
+  expect(without).toContain('Nadia Unanswered') // the rest of the page is unaffected
 })

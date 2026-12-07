@@ -18,6 +18,9 @@ it('provides default settings for Tuesday Football', () => {
     payboxUrl: '',
     bagDrawMinutesBeforeKickoff: 60,
     fieldRentAgorot: 0,
+    rainDrizzleChance: 30,
+    rainPlayableMm: 0.5,
+    rainHeavyMm: 4,
   })
 })
 
@@ -144,4 +147,21 @@ it('does not coerce blank stored values to zero and preserves defaults while val
   expect(updatedResult.queueWindowMinutes).toBe(DEFAULT_SETTINGS.queueWindowMinutes)
   expect(updatedResult.venue).toBe(DEFAULT_SETTINGS.venue)
   expect(updatedResult.kickoffTime).toBe(DEFAULT_SETTINGS.kickoffTime)
+})
+
+it('validates the global rain thresholds and keeps playable rain below heavy rain', async () => {
+  const { member: admin } = await createMember(testDb, { name: 'Boss', role: 'admin' })
+  expect(await updateSettings(testDb, admin.id, { rainDrizzleChance: 40, rainPlayableMm: 1, rainHeavyMm: 6 }))
+    .toMatchObject({ ok: true, value: { rainDrizzleChance: 40, rainPlayableMm: 1, rainHeavyMm: 6 } })
+
+  for (const bad of [
+    { rainDrizzleChance: 0 }, { rainDrizzleChance: 101 }, { rainDrizzleChance: 12.5 },
+    { rainPlayableMm: 0 }, { rainHeavyMm: -1 }, { rainHeavyMm: 101 }, { rainPlayableMm: Number.NaN },
+    { rainPlayableMm: 6 }, // not below the saved heavy rain (6)
+    { rainHeavyMm: 1 }, // not above the saved playable rain (1)
+    { rainPlayableMm: 3, rainHeavyMm: 2 },
+  ]) {
+    expect(await updateSettings(testDb, admin.id, bad)).toEqual({ ok: false, code: 'INVALID_SETTING' })
+  }
+  expect(await getSettings(testDb)).toMatchObject({ rainDrizzleChance: 40, rainPlayableMm: 1, rainHeavyMm: 6 })
 })

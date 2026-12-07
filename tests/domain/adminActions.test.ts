@@ -230,6 +230,24 @@ it('updateSettingsAction saves a trimmed Paybox group link and rejects unsafe va
   expect((await getSettings(testDb)).payboxUrl).toBe('https://link.payboxapp.com/group')
 })
 
+it('updateSettingsAction saves the global rain thresholds and keeps them when the fields are absent', async () => {
+  const admin = (await createMember(testDb, { name: 'Boss', email: 'boss@example.com', role: 'admin' })).member
+  vi.mocked(requireAdmin).mockResolvedValue(admin)
+
+  expect(await updateSettingsAction(null, settingsForm({
+    rainDrizzleChance: '40', rainPlayableMm: '1.5', rainHeavyMm: '6',
+  }))).toEqual({ ok: true })
+  expect(await getSettings(testDb)).toMatchObject({ rainDrizzleChance: 40, rainPlayableMm: 1.5, rainHeavyMm: 6 })
+
+  expect(await updateSettingsAction(null, settingsForm({ rainPlayableMm: 'lots' })))
+    .toEqual({ ok: false, code: 'INVALID_SETTING' })
+  expect(await updateSettingsAction(null, settingsForm({ rainPlayableMm: '7' }))) // above heavy rain
+    .toEqual({ ok: false, code: 'INVALID_SETTING' })
+
+  expect(await updateSettingsAction(null, settingsForm({}))).toEqual({ ok: true })
+  expect(await getSettings(testDb)).toMatchObject({ rainDrizzleChance: 40, rainPlayableMm: 1.5, rainHeavyMm: 6 })
+})
+
 it('createNextMatchAction keeps adding successive weeks from the furthest upcoming match', async () => {
   const admin = (await createMember(testDb, { name: 'Boss', email: 'boss@example.com', role: 'admin' })).member
   vi.mocked(requireAdmin).mockResolvedValue(admin)

@@ -74,6 +74,20 @@ it('sets and clears the venue map link, rejecting invalid URLs', async () => {
   expect(cleared).toMatchObject({ ok: true, value: { venueUrl: null } })
 })
 
+it('forgets the forecast point only when the venue map link changes', async () => {
+  const match = await createMatchForDate(testDb, '2027-03-30')
+  const admin = (await createMember(testDb, { name: 'Boss', role: 'admin' })).member
+  const base = { actorId: admin.id, matchId: match.id, now: new Date('2027-03-27T10:00:00Z') }
+  const stored = async () => (await testDb.select().from(matches).where(eq(matches.id, match.id)))[0].weatherLocationId
+  await testDb.update(matches).set({ weatherLocationId: 16 }).where(eq(matches.id, match.id))
+
+  await updateMatch(testDb, { ...base, patch: { venue: 'Campo 2', venueUrl: match.venueUrl } })
+  expect(await stored()).toBe(16)
+
+  await updateMatch(testDb, { ...base, patch: { venueUrl: 'https://maps.google.com/?q=32.0853,34.7818' } })
+  expect(await stored()).toBeNull()
+})
+
 it('refuses a capacity below the confirmed roster before lock', async () => {  const match = await createMatchForDate(testDb, '2027-03-30')
   const admin = (await createMember(testDb, { name: 'Boss', role: 'admin' })).member
   const a = (await createMember(testDb, { name: 'A' })).member

@@ -148,6 +148,18 @@
       "holder": "Currently has the bag: <name></name>"
     }
   },
+  "weather": {
+    "title": "Rain forecast",
+    "level": {
+      "dry": "No rain expected",
+      "drizzle": "Drizzle, you'll barely get wet",
+      "rain": "Some rain, still playable",
+      "heavy": "Heavy rain, likely no football"
+    },
+    "chance": "Chance of rain <bidi>{chance}%</bidi>",
+    "peak": "up to <bidi>{mm} mm/h</bidi>",
+    "source": "IMS forecast · {location} · updated <bidi>{time}</bidi>"
+  },
   "queue": {
     "title": "Waiting list",
     "empty": "No one is on the waiting list.",
@@ -346,7 +358,17 @@
       "venueUrl": "Venue map link",
       "venueUrlHint": "Google Maps link shown when players tap the venue (optional).",
       "payboxUrl": "Paybox group link",
-      "payboxUrlHint": "Paybox group invite link shown on members' bills (optional)."
+      "payboxUrlHint": "Paybox group invite link shown on members' bills (optional).",
+      "rain": {
+        "title": "Rain forecast levels",
+        "hint": "How the forecast on the home page picks a level, from the wettest hour between 1 hour before and 2 hours after kickoff. Thunderstorms always count as heavy rain.",
+        "drizzleChance": "Drizzle from this chance of rain (%)",
+        "drizzleChanceHint": "Even with 0 mm forecast, a chance this high shows drizzle instead of no rain.",
+        "playableMm": "Some rain from (mm per hour)",
+        "playableMmHint": "Below this it is drizzle. Must be lower than heavy rain.",
+        "heavyMm": "Heavy rain from (mm per hour)",
+        "heavyMmHint": "From this amount the forecast says we likely can't play."
+      }
     },
     "audit": {
       "title": "Audit log",
@@ -471,6 +493,12 @@
         "confirm": "Delete this match and all its signups?",
         "submit": "Delete",
         "submitting": "Deleting…"
+      },
+      "weather": {
+        "label": "Weather",
+        "found": "{location} ({km} km)",
+        "notFound": "Couldn't find this venue on the map",
+        "unavailable": "Can't check right now: the map or IMS isn't responding"
       }
     }
   },

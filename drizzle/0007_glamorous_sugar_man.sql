@@ -1,0 +1,1 @@
+ALTER TABLE "matches" ADD COLUMN "weather_location_id" smallint;

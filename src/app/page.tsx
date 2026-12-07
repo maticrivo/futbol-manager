@@ -1,3 +1,4 @@
+import { Suspense } from 'react'
 import { getTranslations } from 'next-intl/server'
 import { redirect } from 'next/navigation'
 import Countdown from '@/components/Countdown'
@@ -5,6 +6,7 @@ import GuestCandidates from '@/components/GuestCandidates'
 import MatchCard from '@/components/MatchCard'
 import BagDutyPanel from '@/components/BagDutyPanel'
 import QueuePanel from '@/components/QueuePanel'
+import RainForecast from '@/components/RainForecast'
 import RosterList from '@/components/RosterList'
 import MobileActionBar from '@/components/MobileActionBar'
 import AnswerActions from '@/components/AnswerActions'
@@ -59,6 +61,12 @@ export default async function Home() {
   return (
     <main key={match.id} className="mx-auto w-full max-w-3xl space-y-4 px-4 py-8 pb-28 md:pb-8 text-start">
       <MatchCard match={match} phase={phase} spotsLeft={spotsLeft} response={responseChip(view)} />
+      {phase !== 'played' && phase !== 'cancelled' && (
+        // IMS can be slow: never hold the rest of the page for it.
+        <Suspense fallback={null}>
+          <RainForecast match={match} now={now} />
+        </Suspense>
+      )}
       {(view.bagDuty || bagHolder) && <BagDutyPanel duty={view.bagDuty} holder={bagHolder} />}
       {phase !== 'played' && phase !== 'cancelled' && (
         <Countdown

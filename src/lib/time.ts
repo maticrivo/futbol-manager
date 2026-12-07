@@ -60,3 +60,27 @@ export function formatMoney(agorot: number, locale: string): string {
     currency: 'ILS',
   }).format(agorot / 100)
 }
+
+export function formatTime(date: Date, locale: string): string {
+  return new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', timeZone: TZ }).format(date)
+}
+
+/**
+ * The whole hours a match forecast covers, in Israel time: from one hour before kickoff to two
+ * hours after it, rounded outward. For a 20:00 kickoff: 19:00, 20:00, 21:00 and 22:00.
+ */
+export function forecastHours(kickoffAt: Date): Date[] {
+  const kickoff = DateTime.fromJSDate(kickoffAt, { zone: TZ })
+  const first = kickoff.minus({ hours: 1 }).startOf('hour')
+  const end = kickoff.plus({ hours: 2 })
+  const last = end.equals(end.startOf('hour')) ? end : end.startOf('hour').plus({ hours: 1 })
+  const hours: Date[] = []
+  for (let at = first; at <= last; at = at.plus({ hours: 1 })) hours.push(at.toJSDate())
+  return hours
+}
+
+/** The IMS hourly forecast key for an instant: Israel date and "HH:00". */
+export function imsHourKey(at: Date): { date: string; hour: string } {
+  const local = DateTime.fromJSDate(at, { zone: TZ })
+  return { date: local.toISODate()!, hour: local.toFormat('HH:00') }
+}

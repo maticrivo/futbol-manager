@@ -74,6 +74,8 @@ export const matches = pgTable('matches', {
   bagDrawAt: timestamp('bag_draw_at', { withTimezone: true, precision: 3, mode: 'date' }),
   venue: varchar('venue', { length: 160 }).notNull().default(''),
   venueUrl: varchar('venue_url', { length: 500 }),
+  // IMS forecast point nearest venueUrl. Derived from it only; cleared when venueUrl changes.
+  weatherLocationId: smallint('weather_location_id'),
   costAgorot: integer('cost_agorot').notNull(),
   capacity: smallint('capacity').notNull(),
   status: matchStatusEnum('status').default('scheduled').notNull(),

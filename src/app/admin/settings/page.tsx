@@ -26,6 +26,9 @@ export default async function AdminSettings() {
           queueWindowMinutes={settings.queueWindowMinutes}
           payboxUrl={settings.payboxUrl}
           bagDrawMinutesBeforeKickoff={settings.bagDrawMinutesBeforeKickoff}
+          rainDrizzleChance={settings.rainDrizzleChance}
+          rainPlayableMm={settings.rainPlayableMm}
+          rainHeavyMm={settings.rainHeavyMm}
         />
       </Card>
     </div>

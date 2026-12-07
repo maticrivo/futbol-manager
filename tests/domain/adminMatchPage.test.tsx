@@ -9,6 +9,7 @@ import { createMember } from '@/domain/members'
 import { formatMatchDate } from '@/lib/time'
 import { requireAdmin } from '@/lib/auth'
 import { resetDb, testDb } from '../db'
+import { stubImsFetch } from '../helpers/ims'
 
 vi.mock('next-intl/server', () => {
   const t = Object.assign((key: string) => key, { rich: (key: string) => key, has: () => true })
@@ -84,11 +85,13 @@ beforeEach(async () => {
   copyProps = []
   editFormProps = null
   rosterProps = null
+  stubImsFetch()
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(open)
 })
 afterEach(() => {
   vi.useRealTimers()
+  vi.unstubAllGlobals()
 })
 
 it('hints the global bag draw time even when the match has an override', async () => {
@@ -277,4 +280,18 @@ it('uses the signed-in user locale as the copy default', async () => {
   await renderHtml(await AdminMatchPage({ params: Promise.resolve({ id: String(match.id) }) }))
 
   expect(copyProps.map(copy => copy.defaultLocale)).toEqual(['es', 'es'])
+})
+
+it('shows which forecast point the venue link resolves to', async () => {
+  const match = await createMatchForDate(testDb, '2027-03-30')
+  const admin = (await createMember(testDb, { name: 'Boss', role: 'admin' })).member
+  vi.mocked(requireAdmin).mockResolvedValue(admin)
+  const { default: AdminMatchPage } = await import('@/app/admin/matches/[id]/page')
+  const render = async () => renderHtml(await AdminMatchPage({ params: Promise.resolve({ id: String(match.id) }) }))
+
+  expect(await render()).toContain('data-weather-location="16"')
+
+  await testDb.update(matches).set({ venueUrl: 'https://maps.google.com/?q=Nowhere' }).where(eq(matches.id, match.id))
+  const html = await render()
+  expect(html).toContain('data-weather-location="notFound"')
 })
