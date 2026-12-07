@@ -220,3 +220,29 @@ it('shows the rain level for the match hours, and nothing when IMS has no foreca
   expect(without).not.toContain('data-rain-level')
   expect(without).toContain('Nadia Unanswered') // the rest of the page is unaffected
 })
+
+it('links an admin from the homepage match card to that match’s admin page', async () => {
+  const { match, admin } = await scenario()
+  const html = await render(admin)
+  expect(html).toContain(`href="/admin/matches/${match.id}"`)
+  expect(html).toContain('dashboard.manageMatch')
+})
+
+it('does not show the manage link to a regular member', async () => {
+  const { match, viewer } = await scenario()
+  const html = await render(viewer)
+  expect(html).not.toContain(`href="/admin/matches/${match.id}"`)
+  expect(html).not.toContain('dashboard.manageMatch')
+})
+
+it('links an admin to the admin dashboard when no match is scheduled', async () => {
+  const admin = (await createMember(testDb, { name: 'Boss', role: 'admin' })).member
+  const html = await render(admin)
+  expect(html).toContain('href="/admin"')
+  expect(html).toContain('>admin<')
+})
+
+it('does not show the admin shortcut to a regular member when no match is scheduled', async () => {
+  const viewer = (await createMember(testDb, { name: 'Viewer' })).member
+  expect(await render(viewer)).not.toContain('href="/admin"')
+})

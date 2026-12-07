@@ -1,4 +1,5 @@
 import { Suspense } from 'react'
+import Link from 'next/link'
 import { getTranslations } from 'next-intl/server'
 import { redirect } from 'next/navigation'
 import Countdown from '@/components/Countdown'
@@ -19,6 +20,7 @@ import { listMyGuestCandidates } from '@/domain/guestCandidates'
 import { listMatchResponses } from '@/domain/responses'
 import { answerActions, responseChip } from '@/lib/answers'
 import { requireMember } from '@/lib/auth'
+import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 
 export default async function Home() {
@@ -29,13 +31,18 @@ export default async function Home() {
   const db = getDb()
   const now = new Date()
   const upcoming = await getUpcomingMatch(db, now)
-  const t = await getTranslations('match')
+  const [t, tn] = await Promise.all([getTranslations('match'), getTranslations('nav')])
   if (!upcoming) {
     return (
       <main className="mx-auto w-full max-w-3xl px-4 py-8 text-start">
         <Card className="space-y-3 p-6 text-center">
           <h1 className="text-2xl font-bold text-ink">{t('title')}</h1>
           <p className="text-sm text-muted">{t('empty')}</p>
+          {member.role === 'admin' && (
+            <Button asChild variant="outline" size="sm">
+              <Link href="/admin">{tn('admin')}</Link>
+            </Button>
+          )}
         </Card>
       </main>
     )
@@ -60,7 +67,13 @@ export default async function Home() {
 
   return (
     <main key={match.id} className="mx-auto w-full max-w-3xl space-y-4 px-4 py-8 pb-28 md:pb-8 text-start">
-      <MatchCard match={match} phase={phase} spotsLeft={spotsLeft} response={responseChip(view)} />
+      <MatchCard
+        match={match}
+        phase={phase}
+        spotsLeft={spotsLeft}
+        response={responseChip(view)}
+        manageHref={member.role === 'admin' ? `/admin/matches/${match.id}` : null}
+      />
       {phase !== 'played' && phase !== 'cancelled' && (
         // IMS can be slow: never hold the rest of the page for it.
         <Suspense fallback={null}>
