@@ -99,6 +99,14 @@
     "guestOf": "(בהזמנת <bidi>{host}</bidi>)",
     "signup": "הרשמה למשחק",
     "withdraw": "ביטול ההרשמה",
+    "withdrawReason": "סיבה",
+    "withdrawReasonPlaceholder": "בחירת סיבה (אופציונלי)",
+    "withdrawReasons": {
+      "sick": "חולה",
+      "travel": "נסיעה",
+      "injury": "פציעה",
+      "other": "אחר"
+    },
     "decline": "לא אגיע",
     "notSure": "עוד לא החלטתי",
     "removeGuest": "הסרת אורח",

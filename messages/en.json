@@ -99,6 +99,14 @@
     "guestOf": "(Guest of <bidi>{host}</bidi>)",
     "signup": "Sign up",
     "withdraw": "Withdraw",
+    "withdrawReason": "Reason",
+    "withdrawReasonPlaceholder": "Select a reason (optional)",
+    "withdrawReasons": {
+      "sick": "Sick",
+      "travel": "Travel",
+      "injury": "Injury",
+      "other": "Other"
+    },
     "decline": "Not going",
     "notSure": "Not sure yet",
     "removeGuest": "Remove guest",

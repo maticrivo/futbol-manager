@@ -99,6 +99,14 @@
     "guestOf": "(Invitación de <bidi>{host}</bidi>)",
     "signup": "Anotarme",
     "withdraw": "Cancelar mi inscripción",
+    "withdrawReason": "Motivo",
+    "withdrawReasonPlaceholder": "Seleccionar motivo (opcional)",
+    "withdrawReasons": {
+      "sick": "Enfermedad",
+      "travel": "Viaje",
+      "injury": "Lesión",
+      "other": "Otro"
+    },
     "decline": "No voy",
     "notSure": "Todavía no sé",
     "removeGuest": "Quitar invitado",

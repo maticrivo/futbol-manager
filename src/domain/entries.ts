@@ -101,7 +101,7 @@ export async function signup(
 
 export async function withdraw(
   db: Db,
-  { entryId, actorMemberId, now }: { entryId: number; actorMemberId: string; now: Date },
+  { entryId, actorMemberId, now, reason }: { entryId: number; actorMemberId: string; now: Date; reason?: string },
 ): Promise<Result<Entry, 'NOT_FOUND' | 'NOT_OWNER' | 'LOCKED' | 'NOT_WITHDRAWABLE'>> {
   return db.transaction(async tx => {
     const match = await lockMatchForEntry(tx, entryId)
@@ -113,7 +113,8 @@ export async function withdraw(
     if (entry.status !== 'confirmed') return err('NOT_WITHDRAWABLE')
     if (isLocked(match, now)) return err('LOCKED')
 
-    await tx.update(entries).set({ status: 'withdrawn', updatedAt: now }).where(eq(entries.id, entryId))
+    const update = { status: 'withdrawn', withdrawReason: reason ?? null, updatedAt: now } as const
+    await tx.update(entries).set(update).where(eq(entries.id, entryId))
     const { offerNext } = await import('./queue')
     await offerNext(db, match.id, now, tx)
     return ok(await readEntry(tx, entryId))

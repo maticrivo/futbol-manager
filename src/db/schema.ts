@@ -96,6 +96,7 @@ export const entries = pgTable('entries', {
   hostMemberId: text('host_member_id').references(() => users.id),
   status: entryStatusEnum('status').default('confirmed').notNull(),
   attended: boolean('attended'),
+  withdrawReason: text('withdraw_reason'),
   offeredAt: timestamp('offered_at', { withTimezone: true, precision: 3, mode: 'date' }),
   offerExpiresAt: timestamp('offer_expires_at', { withTimezone: true, precision: 3, mode: 'date' }),
   createdAt: createdAt(),

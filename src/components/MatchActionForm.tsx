@@ -37,6 +37,8 @@ const labels = {
   withdrawCandidate: 'match.candidates.withdraw',
 } as const
 
+const withdrawReasons = ['sick', 'travel', 'injury', 'other'] as const
+
 type FormProps = { matchId: number; candidateId?: number } & (
   | { intent: 'withdraw' | 'claim' | 'removeGuest'; entryId: number; candidateId?: never }
   | { intent: 'withdrawCandidate'; candidateId: number; entryId?: never }
@@ -96,6 +98,19 @@ export default function MatchActionForm({ intent, matchId, entryId, candidateId 
             className="w-full rounded-[var(--radius-md)] border border-line bg-surface px-3 py-2 text-ink text-sm focus:outline-none focus:ring-2 focus:ring-focus"
             placeholder={t('match.candidates.namePlaceholder')}
           />
+        </Field>
+      )}
+      {intent === 'withdraw' && (
+        <Field label={t('match.withdrawReason')}>
+          <select
+            name="withdrawReason"
+            className="w-full rounded-[var(--radius-md)] border border-line bg-surface px-3 py-2 text-ink text-sm focus:outline-none focus:ring-2 focus:ring-focus"
+          >
+            <option value="">{t('match.withdrawReasonPlaceholder')}</option>
+            {withdrawReasons.map(r => (
+              <option key={r} value={r}>{t(`match.withdrawReasons.${r}`)}</option>
+            ))}
+          </select>
         </Field>
       )}
       <Button

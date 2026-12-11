@@ -1,0 +1,1 @@
+ALTER TABLE "entries" ADD COLUMN "withdraw_reason" text;

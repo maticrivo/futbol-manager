@@ -68,7 +68,7 @@ export async function signupAction(_prev: ActionResult | null, formData: FormDat
 }
 
 export async function withdrawAction(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
-  return run(formData, { entry: ({ db, member, entryId, now }) => withdraw(db, { actorMemberId: member.id, entryId, now }) }, true)
+  return run(formData, { entry: ({ db, member, entryId, now }) => withdraw(db, { actorMemberId: member.id, entryId, now, reason: formData.get('withdrawReason') as string | undefined }) }, true)
 }
 
 export async function declineAction(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
