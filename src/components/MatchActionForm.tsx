@@ -1,6 +1,6 @@
 'use client'
 
-import { useActionState } from 'react'
+import { useActionState, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import {
   claimOfferAction, clearDeclineAction, declineAction, joinQueueAction, leaveQueueAction, removeGuestAction,
@@ -59,20 +59,89 @@ function ActionError({ code }: { code: string | null }) {
   )
 }
 
+function ReasonDialog({
+  isOpen,
+  onClose,
+  onConfirm,
+  title,
+  placeholder,
+  submitLabel,
+}: {
+  isOpen: boolean
+  onClose: () => void
+  onConfirm: (reason: string) => void
+  title: string
+  placeholder: string
+  submitLabel: string
+}) {
+  const t = useTranslations()
+
+  return (
+    <dialog
+      open={isOpen}
+      onClose={onClose}
+      className="fixed inset-0 z-50 m-auto max-w-sm rounded-[var(--radius-lg)] border border-line bg-surface p-6 shadow-xl"
+      style={{ backdropFilter: 'blur(2px)', background: 'rgba(0,0,0,0.3)' }}
+    >
+      <form method="dialog" onSubmit={e => { e.preventDefault(); const form = e.currentTarget as HTMLFormElement; const sel = form.elements.namedItem('withdrawReason') as HTMLSelectElement; onConfirm(sel?.value || ''); }}>
+        <h3 className="text-lg font-semibold text-ink mb-4">{title}</h3>
+        <Field label={t('match.withdrawReason')}>
+          <select
+            name="withdrawReason"
+            className="w-full rounded-[var(--radius-md)] border border-line bg-surface px-3 py-2 text-ink text-sm focus:outline-none focus:ring-2 focus:ring-focus"
+            defaultValue=""
+          >
+            <option value="">{placeholder}</option>
+            {withdrawReasons.map(r => (
+              <option key={r} value={r}>{t(`match.withdrawReasons.${r}`)}</option>
+            ))}
+          </select>
+        </Field>
+        <div className="flex justify-end gap-2 mt-4">
+          <Button type="button" variant="ghost" size="sm" onClick={onClose}>
+            {t('common.cancel')}
+          </Button>
+          <Button type="submit" variant="danger" size="sm">
+            {submitLabel}
+          </Button>
+        </div>
+      </form>
+      <form method="dialog" style={{ position: 'absolute', inset: 0 }} onSubmit={onClose} />
+    </dialog>
+  )
+}
+
 export default function MatchActionForm({ intent, matchId, entryId, candidateId }: FormProps) {
   const t = useTranslations()
   const [state, formAction] = useActionState(actions[intent], null)
+  const [dialogOpen, setDialogOpen] = useState(false)
+  const [pendingReason, setPendingReason] = useState<string>('')
 
   const isPrimary = intent === 'signup' || intent === 'claim'
-  // Red when the member gives something up (a spot, a place in line, a guest's spot, a proposal).
   const isDanger = intent === 'decline' || intent === 'withdraw' || intent === 'leave'
     || intent === 'removeGuest' || intent === 'withdrawCandidate'
-  // Taking back a "No voy" costs nothing, so it stays quiet.
   const isQuiet = intent === 'undecided'
+
+  const needsReason = intent === 'withdraw' || intent === 'decline'
+
+  const handleOpenDialog = () => setDialogOpen(true)
+  const handleCloseDialog = () => setDialogOpen(false)
+
+  const handleConfirm = (reason: string) => {
+    setPendingReason(reason)
+    setDialogOpen(false)
+    // Submit the form programmatically with the reason
+    const form = document.querySelector(`form[data-intent="${intent}"][data-match-id="${matchId}"]`) as HTMLFormElement
+    if (form) {
+      const reasonInput = form.querySelector('input[name="withdrawReason"]') as HTMLInputElement
+      if (reasonInput) reasonInput.value = reason
+      form.requestSubmit()
+    }
+  }
 
   if (intent === 'removeGuest') {
     return (
-      <form action={formAction}>
+      <form action={formAction} data-intent={intent} data-match-id={matchId}>
         <input type="hidden" name="matchId" value={matchId} />
         {entryId !== undefined && <input type="hidden" name="entryId" value={entryId} />}
         <Button type="submit" variant="dangerGhost" size="sm">
@@ -84,44 +153,53 @@ export default function MatchActionForm({ intent, matchId, entryId, candidateId 
   }
 
   return (
-    <form action={formAction} className="space-y-3">
-      <input type="hidden" name="matchId" value={matchId} />
-      {entryId !== undefined && <input type="hidden" name="entryId" value={entryId} />}
-      {candidateId !== undefined && <input type="hidden" name="candidateId" value={candidateId} />}
-      {intent === 'proposeCandidate' && (
-        <Field label={t('match.candidates.name')}>
-          <input
-            name="guestName"
-            dir="auto"
-            required
-            maxLength={120}
-            className="w-full rounded-[var(--radius-md)] border border-line bg-surface px-3 py-2 text-ink text-sm focus:outline-none focus:ring-2 focus:ring-focus"
-            placeholder={t('match.candidates.namePlaceholder')}
-          />
-        </Field>
-      )}
-      {intent === 'withdraw' && (
-        <Field label={t('match.withdrawReason')}>
-          <select
-            name="withdrawReason"
-            className="w-full rounded-[var(--radius-md)] border border-line bg-surface px-3 py-2 text-ink text-sm focus:outline-none focus:ring-2 focus:ring-focus"
-          >
-            <option value="">{t('match.withdrawReasonPlaceholder')}</option>
-            {withdrawReasons.map(r => (
-              <option key={r} value={r}>{t(`match.withdrawReasons.${r}`)}</option>
-            ))}
-          </select>
-        </Field>
-      )}
-      <Button
-        type="submit"
-        variant={isDanger ? 'dangerOutline' : isQuiet ? 'ghost' : isPrimary ? 'primary' : 'secondary'}
-        size="md"
-        className="w-full sm:w-auto"
+    <>
+      <form
+        action={formAction}
+        className="space-y-3"
+        data-intent={intent}
+        data-match-id={matchId}
+        data-entry-id={entryId ?? ''}
       >
-        {t(labels[intent])}
-      </Button>
-      <ActionError code={state?.ok === false ? state.code : null} />
-    </form>
+        <input type="hidden" name="matchId" value={matchId} />
+        {entryId !== undefined && <input type="hidden" name="entryId" value={entryId} />}
+        {candidateId !== undefined && <input type="hidden" name="candidateId" value={candidateId} />}
+        {intent === 'proposeCandidate' && (
+          <Field label={t('match.candidates.name')}>
+            <input
+              name="guestName"
+              dir="auto"
+              required
+              maxLength={120}
+              className="w-full rounded-[var(--radius-md)] border border-line bg-surface px-3 py-2 text-ink text-sm focus:outline-none focus:ring-2 focus:ring-focus"
+              placeholder={t('match.candidates.namePlaceholder')}
+            />
+          </Field>
+        )}
+        {needsReason && (
+          <input type="hidden" name="withdrawReason" value={pendingReason} />
+        )}
+        <Button
+          type={needsReason ? 'button' : 'submit'}
+          onClick={needsReason ? handleOpenDialog : undefined}
+          variant={isDanger ? 'dangerOutline' : isQuiet ? 'ghost' : isPrimary ? 'primary' : 'secondary'}
+          size="md"
+          className="w-full sm:w-auto"
+        >
+          {t(labels[intent])}
+        </Button>
+        <ActionError code={state?.ok === false ? state.code : null} />
+      </form>
+      {needsReason && (
+        <ReasonDialog
+          isOpen={dialogOpen}
+          onClose={handleCloseDialog}
+          onConfirm={handleConfirm}
+          title={t(labels[intent])}
+          placeholder={t('match.withdrawReasonPlaceholder')}
+          submitLabel={t(labels[intent])}
+        />
+      )}
+    </>
   )
 }
