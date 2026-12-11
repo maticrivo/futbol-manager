@@ -101,7 +101,7 @@ export async function signup(
 
 export async function withdraw(
   db: Db,
-  { entryId, actorMemberId, now, reason }: { entryId: number; actorMemberId: string; now: Date; reason?: string },
+  { entryId, actorMemberId, now }: { entryId: number; actorMemberId: string; now: Date },
 ): Promise<Result<Entry, 'NOT_FOUND' | 'NOT_OWNER' | 'LOCKED' | 'NOT_WITHDRAWABLE'>> {
   return db.transaction(async tx => {
     const match = await lockMatchForEntry(tx, entryId)
@@ -113,10 +113,27 @@ export async function withdraw(
     if (entry.status !== 'confirmed') return err('NOT_WITHDRAWABLE')
     if (isLocked(match, now)) return err('LOCKED')
 
-    const update = { status: 'withdrawn', withdrawReason: reason ?? null, updatedAt: now } as const
+    const update = { status: 'withdrawn', withdrawReason: null, updatedAt: now } as const
     await tx.update(entries).set(update).where(eq(entries.id, entryId))
     const { offerNext } = await import('./queue')
     await offerNext(db, match.id, now, tx)
+    return ok(await readEntry(tx, entryId))
+  })
+}
+
+export async function updateWithdrawReason(
+  db: Db,
+  { entryId, actorMemberId, now, reason }: { entryId: number; actorMemberId: string; now: Date; reason: string | null },
+): Promise<Result<Entry, 'NOT_FOUND' | 'NOT_OWNER' | 'NOT_WITHDRAWN'>> {
+  return db.transaction(async tx => {
+    const [entry] = await tx.select().from(entries)
+      .where(eq(entries.id, entryId)).for('update')
+    if (!entry) return err('NOT_FOUND')
+    if (entry.memberId !== actorMemberId) return err('NOT_OWNER')
+    if (entry.status !== 'withdrawn') return err('NOT_WITHDRAWN')
+
+    const update = { withdrawReason: reason, updatedAt: now } as const
+    await tx.update(entries).set(update).where(eq(entries.id, entryId))
     return ok(await readEntry(tx, entryId))
   })
 }
@@ -153,6 +170,27 @@ export async function decline(
       await offerNext(db, match.id, now, tx)
     }
     return ok(await readEntry(tx, existing.id))
+  })
+}
+
+export async function updateDeclineReason(
+  db: Db,
+  { memberId, matchId, now, reason }: { memberId: string; matchId: number; now: Date; reason: string | null },
+): Promise<Result<Entry, 'NOT_FOUND' | 'NOT_DECLINED' | AnswerClosed>> {
+  return db.transaction(async tx => {
+    const match = await lockMatch(tx, matchId)
+    if (match?.status === 'cancelled') return err('MATCH_CANCELLED')
+    if (!match || isLocked(match, now)) return err('MATCH_LOCKED')
+    if (now < match.signupOpensAt) return err('NOT_OPEN')
+
+    const [entry] = await tx.select().from(entries)
+      .where(and(eq(entries.matchId, match.id), eq(entries.memberId, memberId))).for('update')
+    if (!entry) return err('NOT_FOUND')
+    if (entry.status !== 'declined') return err('NOT_DECLINED')
+
+    const update = { withdrawReason: reason, updatedAt: now } as const
+    await tx.update(entries).set(update).where(eq(entries.id, entry.id))
+    return ok(await readEntry(tx, entry.id))
   })
 }
 

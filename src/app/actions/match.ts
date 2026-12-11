@@ -4,7 +4,7 @@ import { and, eq } from 'drizzle-orm'
 import { revalidatePath } from 'next/cache'
 import { getDb, type Db } from '@/db'
 import { entries } from '@/db/schema'
-import { clearDecline, decline, removeGuest, signup, withdraw } from '@/domain/entries'
+import { clearDecline, decline, removeGuest, signup, updateDeclineReason, updateWithdrawReason, withdraw } from '@/domain/entries'
 import { advanceMatch } from '@/domain/lock'
 import { notifyLiveOffers } from '@/domain/notifications'
 import { claimOffer, joinQueue, leaveQueue } from '@/domain/queue'
@@ -68,11 +68,38 @@ export async function signupAction(_prev: ActionResult | null, formData: FormDat
 }
 
 export async function withdrawAction(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
-  return run(formData, { entry: ({ db, member, entryId, now }) => withdraw(db, { actorMemberId: member.id, entryId, now, reason: formData.get('withdrawReason') as string | undefined }) }, true)
+  return run(formData, { entry: ({ db, member, entryId, now }) => withdraw(db, { actorMemberId: member.id, entryId, now }) }, true)
 }
 
 export async function declineAction(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
   return run(formData, { match: ({ db, member, matchId, now }) => decline(db, { memberId: member.id, matchId, now }) }, true)
+}
+
+export async function updateWithdrawReasonAction(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
+  const member = await requireMember()
+  const entryId = positiveId(formData.get('entryId'))
+  const matchId = positiveId(formData.get('matchId'))
+  if (entryId === null || matchId === null) return { ok: false, code: 'NOT_FOUND' }
+
+  const db = getDb()
+  const now = new Date()
+  await advanceMatch(db, matchId, now)
+  const result = await updateWithdrawReason(db, { entryId, actorMemberId: member.id, now, reason: formData.get('withdrawReason') as string | null })
+  revalidatePath('/')
+  return toActionResult(result)
+}
+
+export async function updateDeclineReasonAction(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
+  const member = await requireMember()
+  const matchId = positiveId(formData.get('matchId'))
+  if (matchId === null) return { ok: false, code: 'NOT_FOUND' }
+
+  const db = getDb()
+  const now = new Date()
+  await advanceMatch(db, matchId, now)
+  const result = await updateDeclineReason(db, { memberId: member.id, matchId, now, reason: formData.get('withdrawReason') as string | null })
+  revalidatePath('/')
+  return toActionResult(result)
 }
 
 export async function clearDeclineAction(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {

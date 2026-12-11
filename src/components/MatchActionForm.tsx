@@ -4,7 +4,7 @@ import { useActionState, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import {
   claimOfferAction, clearDeclineAction, declineAction, joinQueueAction, leaveQueueAction, removeGuestAction,
-  signupAction, withdrawAction,
+  signupAction, updateDeclineReasonAction, updateWithdrawReasonAction, withdrawAction,
 } from '@/app/actions/match'
 import { proposeGuestCandidateAction, withdrawGuestCandidateAction } from '@/app/actions/guestCandidates'
 import { Button } from './ui/Button'
@@ -22,6 +22,11 @@ const actions = {
   removeGuest: removeGuestAction,
   proposeCandidate: proposeGuestCandidateAction,
   withdrawCandidate: withdrawGuestCandidateAction,
+}
+
+const updateReasonActions = {
+  withdraw: updateWithdrawReasonAction,
+  decline: updateDeclineReasonAction,
 }
 
 const labels = {
@@ -115,7 +120,7 @@ export default function MatchActionForm({ intent, matchId, entryId, candidateId 
   const t = useTranslations()
   const [state, formAction] = useActionState(actions[intent], null)
   const [dialogOpen, setDialogOpen] = useState(false)
-  const [pendingReason, setPendingReason] = useState<string>('')
+  const [reasonState, setReasonState] = useState<{ ok: boolean; code?: string } | null>(null)
 
   const isPrimary = intent === 'signup' || intent === 'claim'
   const isDanger = intent === 'decline' || intent === 'withdraw' || intent === 'leave'
@@ -124,18 +129,29 @@ export default function MatchActionForm({ intent, matchId, entryId, candidateId 
 
   const needsReason = intent === 'withdraw' || intent === 'decline'
 
-  const handleOpenDialog = () => setDialogOpen(true)
-  const handleCloseDialog = () => setDialogOpen(false)
+  // Open dialog after successful withdrawal/decline
+  if (state?.ok && needsReason && !dialogOpen) {
+    setDialogOpen(true)
+  }
 
-  const handleConfirm = (reason: string) => {
-    setPendingReason(reason)
+  const handleCloseDialog = () => {
     setDialogOpen(false)
-    // Submit the form programmatically with the reason
-    const form = document.querySelector(`form[data-intent="${intent}"][data-match-id="${matchId}"]`) as HTMLFormElement
-    if (form) {
-      const reasonInput = form.querySelector('input[name="withdrawReason"]') as HTMLInputElement
-      if (reasonInput) reasonInput.value = reason
-      form.requestSubmit()
+    setReasonState(null)
+  }
+
+  const handleConfirm = async (reason: string) => {
+    const updateAction = updateReasonActions[intent as 'withdraw' | 'decline']
+    if (!updateAction) return
+
+    const formData = new FormData()
+    formData.append('matchId', String(matchId))
+    if (entryId) formData.append('entryId', String(entryId))
+    formData.append('withdrawReason', reason)
+
+    const result = await updateAction(null, formData)
+    setReasonState(result)
+    if (result.ok) {
+      setDialogOpen(false)
     }
   }
 
@@ -176,12 +192,8 @@ export default function MatchActionForm({ intent, matchId, entryId, candidateId 
             />
           </Field>
         )}
-        {needsReason && (
-          <input type="hidden" name="withdrawReason" value={pendingReason} />
-        )}
         <Button
-          type={needsReason ? 'button' : 'submit'}
-          onClick={needsReason ? handleOpenDialog : undefined}
+          type="submit"
           variant={isDanger ? 'dangerOutline' : isQuiet ? 'ghost' : isPrimary ? 'primary' : 'secondary'}
           size="md"
           className="w-full sm:w-auto"
@@ -199,6 +211,11 @@ export default function MatchActionForm({ intent, matchId, entryId, candidateId 
           placeholder={t('match.withdrawReasonPlaceholder')}
           submitLabel={t(labels[intent])}
         />
+      )}
+      {reasonState?.ok === false && (
+        <InlineMessage variant="danger" className="mt-2 text-xs">
+          {t.has('errors.' + reasonState.code) ? t('errors.' + reasonState.code!) : t('errors.UNKNOWN')}
+        </InlineMessage>
       )}
     </>
   )
