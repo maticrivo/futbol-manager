@@ -2,6 +2,7 @@
   "common": {
     "appName": "Tuesday Football",
     "cancel": "Cancel",
+    "skip": "Skip",
     "loading": "Loading…",
     "refreshing": "Refreshing…"
   },

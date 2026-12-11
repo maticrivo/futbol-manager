@@ -2,6 +2,7 @@
   "common": {
     "appName": "כדורגל שלישי",
     "cancel": "ביטול",
+    "skip": "דילוג",
     "loading": "בטעינה…",
     "refreshing": "מרענן…"
   },

@@ -2,6 +2,7 @@
   "common": {
     "appName": "Fútbol Martes",
     "cancel": "Cancelar",
+    "skip": "Omitir",
     "loading": "Cargando…",
     "refreshing": "Actualizando…"
   },

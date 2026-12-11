@@ -99,7 +99,7 @@ function ReasonDialog({
         </Field>
         <div className="flex justify-end gap-2 mt-4">
           <Button type="button" variant="ghost" size="sm" onClick={onClose}>
-            {t('common.cancel')}
+            {t('common.skip')}
           </Button>
           <Button type="submit" variant="danger" size="sm">
             {submitLabel}
