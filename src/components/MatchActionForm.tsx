@@ -1,6 +1,6 @@
 'use client'
 
-import { useActionState, useState } from 'react'
+import { useActionState, useState, useEffect } from 'react'
 import { useTranslations } from 'next-intl'
 import {
   claimOfferAction, clearDeclineAction, declineAction, joinQueueAction, leaveQueueAction, removeGuestAction,
@@ -130,9 +130,12 @@ export default function MatchActionForm({ intent, matchId, entryId, candidateId 
   const needsReason = intent === 'withdraw' || intent === 'decline'
 
   // Open dialog after successful withdrawal/decline
-  if (state?.ok && needsReason && !dialogOpen) {
-    setDialogOpen(true)
-  }
+  useEffect(() => {
+    if (state?.ok && needsReason && !dialogOpen) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setDialogOpen(true)
+    }
+  }, [state, needsReason, dialogOpen])
 
   const handleCloseDialog = () => {
     setDialogOpen(false)
