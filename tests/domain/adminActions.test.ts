@@ -43,9 +43,10 @@ function idForm(memberId: string) {
   return data
 }
 
-function statusForm(memberId: string, status: string) {
+function statusForm(memberId: string, status: string, reason?: string) {
   const data = idForm(memberId)
   data.set('status', status)
+  if (reason !== undefined) data.set('reason', reason)
   return data
 }
 
@@ -139,6 +140,24 @@ it('setMemberStatusAction disables and re-enables, and forbids disabling self', 
   expect((await listMembers(testDb)).find((m) => m.id === other.id)!.status).toBe('disabled')
 
   expect(await setMemberStatusAction(null, statusForm(other.id, 'active'))).toEqual({ ok: true })
+  expect((await listMembers(testDb)).find((m) => m.id === other.id)!.status).toBe('active')
+})
+
+it('setMemberStatusAction stores an optional disable reason, validates length, and clears it on re-enable', async () => {
+  const admin = (await createMember(testDb, { name: 'Boss', email: 'boss@example.com', role: 'admin' })).member
+  const other = (await createMember(testDb, { name: 'Ana', email: 'ana@example.com' })).member
+  vi.mocked(requireAdmin).mockResolvedValue(admin)
+
+  expect(await setMemberStatusAction(null, statusForm(other.id, 'disabled', '  no-show  '))).toEqual({ ok: true })
+  expect((await listMembers(testDb)).find((m) => m.id === other.id)!.disabledReason).toBe('no-show')
+
+  expect(await setMemberStatusAction(null, statusForm(other.id, 'active'))).toEqual({ ok: true })
+  expect((await listMembers(testDb)).find((m) => m.id === other.id)!.disabledReason).toBeNull()
+
+  expect(await setMemberStatusAction(null, statusForm(other.id, 'disabled', 'x'.repeat(256)))).toEqual({
+    ok: false,
+    code: 'INVALID_REASON',
+  })
   expect((await listMembers(testDb)).find((m) => m.id === other.id)!.status).toBe('active')
 })
 

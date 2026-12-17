@@ -1,8 +1,10 @@
 'use client'
 
-import { useActionState } from 'react'
+import { useActionState, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { setMemberRoleAction, setMemberStatusAction } from '@/app/actions/admin'
+import { Button } from './ui/Button'
+import { Field } from './ui/Field'
 import SubmitButton from './SubmitButton'
 
 function ActionError({ code }: { code: string | null }) {
@@ -30,8 +32,18 @@ export default function MemberActions({
   const t = useTranslations()
   const [statusState, statusAction] = useActionState(setMemberStatusAction, null)
   const [roleState, roleAction] = useActionState(setMemberRoleAction, null)
+  const [disabling, setDisabling] = useState(false)
 
   const canDisable = !(isSelf && status === 'active')
+  const disableTrigger = (
+    <button
+      type="button"
+      onClick={() => setDisabling(true)}
+      className="cursor-pointer border font-medium hover:bg-current/5 px-4 py-2 rounded-md"
+    >
+      {t('admin.members.disable')}
+    </button>
+  )
 
   return (
     <div className="space-y-2">
@@ -47,29 +59,13 @@ export default function MemberActions({
                 primary
               />
             </form>
-            <form action={statusAction}>
-              <input type="hidden" name="memberId" value={memberId} />
-              <input type="hidden" name="status" value="disabled" />
-              <SubmitButton
-                label={t('admin.members.disable')}
-                pendingLabel={t('admin.members.working')}
-              />
-            </form>
+            {disableTrigger}
           </>
         )}
         {status === 'active' && (
-          <form action={statusAction}>
-            <input type="hidden" name="memberId" value={memberId} />
-            <input type="hidden" name="status" value="disabled" />
-            {canDisable ? (
-              <SubmitButton
-                label={t('admin.members.disable')}
-                pendingLabel={t('admin.members.working')}
-              />
-            ) : (
-              <span className="text-sm text-muted">{t('admin.members.selfNote')}</span>
-            )}
-          </form>
+          canDisable ? disableTrigger : (
+            <span className="text-sm text-muted">{t('admin.members.selfNote')}</span>
+          )
         )}
         {status === 'disabled' && (
           <form action={statusAction}>
@@ -82,7 +78,38 @@ export default function MemberActions({
           </form>
         )}
       </div>
-      <ActionError code={statusState?.ok === false ? statusState.code : null} />
+      {!disabling && <ActionError code={statusState?.ok === false ? statusState.code : null} />}
+      {disabling && (status === 'active' || status === 'pending') && (
+        <div role="dialog" aria-modal="true" aria-labelledby={`disable-reason-title-${memberId}`} className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-sm space-y-4 rounded-[var(--radius-lg)] border border-line bg-surface p-6 shadow-xl">
+            <h2 id={`disable-reason-title-${memberId}`} className="text-lg font-semibold text-ink">{t('admin.members.disableReasonTitle')}</h2>
+            <form action={statusAction} className="space-y-3">
+              <input type="hidden" name="memberId" value={memberId} />
+              <input type="hidden" name="status" value="disabled" />
+              <Field label={t('admin.members.disableReasonLabel')}>
+                <textarea
+                  name="reason"
+                  rows={3}
+                  maxLength={255}
+                  autoFocus
+                  dir="auto"
+                  placeholder={t('admin.members.disableReasonPlaceholder')}
+                  className="w-full rounded-[var(--radius-md)] border border-line bg-surface px-3 py-2 text-sm text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                />
+              </Field>
+              <ActionError code={statusState?.ok === false ? statusState.code : null} />
+              <div className="flex justify-end gap-2">
+                <Button type="button" variant="ghost" size="sm" onClick={() => setDisabling(false)}>
+                  {t('common.cancel')}
+                </Button>
+                <Button type="submit" variant="danger" size="sm">
+                  {t('admin.members.disable')}
+                </Button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       <div className="flex flex-wrap items-center gap-2">
         {role === 'admin' ? (

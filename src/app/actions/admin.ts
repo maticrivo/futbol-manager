@@ -97,7 +97,9 @@ export async function setMemberStatusAction(_prev: ActionResult | null, formData
     return { ok: false, code: 'NOT_FOUND' }
   }
 
-  const result = await setMemberStatus(db, admin.id, memberId, statusValue)
+  const rawReason = formData.get('reason')
+  const reason = typeof rawReason === 'string' ? rawReason : undefined
+  const result = await setMemberStatus(db, admin.id, memberId, statusValue, reason)
   if (!result.ok) {
     return { ok: false, code: result.code }
   }

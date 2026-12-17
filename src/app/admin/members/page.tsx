@@ -60,6 +60,11 @@ export default async function AdminMembers() {
                     <bdi>{member.nickname}</bdi>
                   </div>
                 ) : null}
+                {member.status === 'disabled' && member.disabledReason ? (
+                  <div className="text-xs text-muted">
+                    <bdi>{t('members.disabledReason')}: {member.disabledReason}</bdi>
+                  </div>
+                ) : null}
               </div>
               <div className="text-xs text-muted sm:text-right space-y-0.5">
                 <div>Locale: <bdi dir="ltr">{member.locale}</bdi></div>
@@ -80,6 +85,7 @@ export default async function AdminMembers() {
 
             <div className="pt-2 border-t border-line space-y-3">
               <MemberActions
+                key={member.status}
                 memberId={member.id}
                 isSelf={member.id === admin.id}
                 status={member.status}

@@ -157,6 +157,7 @@ describe('ProfilePage & Nav integration', () => {
       email: 'existing@example.com',
       phone: '+972501234567',
       nickname: 'Exister',
+      disabledReason: null,
       image: 'https://example.com/ex.png',
       role: 'member' as const,
       locale: 'en',
