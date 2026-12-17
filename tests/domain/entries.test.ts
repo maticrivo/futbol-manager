@@ -6,7 +6,7 @@ import * as schema from '@/db/schema'
 import { entries, matches, users } from '@/db/schema'
 import {
   clearDecline, confirmedCount, decline, freeSpots, pendingOfferCount, removeGuest, signup,
-  updateDeclineReason, updateWithdrawReason, withdraw,
+  updateDeclineReason, withdraw,
 } from '@/domain/entries'
 import { createMatchForDate } from '@/domain/matches'
 import { getMatchView } from '@/domain/matchView'
@@ -36,26 +36,27 @@ it('asks for a reason after a withdrawal or a no, and stops asking once answered
 
   const joined = await signup(testDb, { memberId: leaving.id, matchId: match.id, now })
   if (!joined.ok) throw new Error(joined.code)
-  expect((await viewFor(leaving.id)).reasonPrompt).toBeNull()
+  expect((await viewFor(leaving.id)).reasonPrompt).toBe(false)
 
+  // Withdrawing counts as "not going", like declining.
   expect(await withdraw(testDb, { entryId: joined.value.id, actorMemberId: leaving.id, now })).toMatchObject({
-    ok: true, value: { withdrawReasonPending: true },
+    ok: true, value: { status: 'declined', withdrawReasonPending: true },
   })
-  expect((await viewFor(leaving.id)).reasonPrompt).toEqual({ entryId: joined.value.id, mode: 'withdraw' })
+  expect((await viewFor(leaving.id)).reasonPrompt).toBe(true)
+  expect((await viewFor(leaving.id)).myResponse).toBe('not_going')
 
-  expect(await updateWithdrawReason(testDb, {
-    entryId: joined.value.id, actorMemberId: leaving.id, now, reason: 'sick',
-  })).toMatchObject({ ok: true, value: { withdrawReason: 'sick', withdrawReasonPending: false } })
-  expect((await viewFor(leaving.id)).reasonPrompt).toBeNull()
+  expect(await updateDeclineReason(testDb, { memberId: leaving.id, matchId: match.id, now, reason: 'sick' }))
+    .toMatchObject({ ok: true, value: { withdrawReason: 'sick', withdrawReasonPending: false } })
+  expect((await viewFor(leaving.id)).reasonPrompt).toBe(false)
 
   expect(await decline(testDb, { memberId: notGoing.id, matchId: match.id, now })).toMatchObject({
     ok: true, value: { withdrawReasonPending: true },
   })
-  expect((await viewFor(notGoing.id)).reasonPrompt).toMatchObject({ mode: 'decline' })
+  expect((await viewFor(notGoing.id)).reasonPrompt).toBe(true)
 
   expect(await updateDeclineReason(testDb, { memberId: notGoing.id, matchId: match.id, now, reason: null }))
     .toMatchObject({ ok: true, value: { withdrawReason: null, withdrawReasonPending: false } })
-  expect((await viewFor(notGoing.id)).reasonPrompt).toBeNull()
+  expect((await viewFor(notGoing.id)).reasonPrompt).toBe(false)
 })
 
 it('signs up while open and rejects duplicates', async () => {
@@ -90,7 +91,7 @@ it('frees a spot on withdrawal, lets the same member sign up again, and blocks w
   if (!joined.ok) throw new Error(joined.code)
   const entryId = joined.value.id
   expect(await withdraw(testDb, { entryId, actorMemberId: memberId, now })).toMatchObject({
-    ok: true, value: { id: entryId, status: 'withdrawn' },
+    ok: true, value: { id: entryId, status: 'declined' },
   })
   expect(await confirmedCount(testDb, match.id)).toBe(13)
 

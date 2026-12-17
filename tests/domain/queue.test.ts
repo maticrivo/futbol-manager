@@ -176,7 +176,7 @@ it('reserves a vacancy before a signup waiting behind the withdrawal can take it
     await holder.query('COMMIT')
 
     const [withdrawn, signedUp] = await Promise.all([withdrawal, admission])
-    expect(withdrawn).toMatchObject({ ok: true, value: { status: 'withdrawn' } })
+    expect(withdrawn).toMatchObject({ ok: true, value: { status: 'declined' } })
     expect(signedUp).toEqual({ ok: false, code: 'FULL' })
     expect(await pendingOffer(match.id)).toMatchObject({ memberId: members[14].id, status: 'offered' })
   } finally {

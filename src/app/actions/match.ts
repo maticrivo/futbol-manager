@@ -4,7 +4,7 @@ import { and, eq } from 'drizzle-orm'
 import { revalidatePath } from 'next/cache'
 import { getDb, type Db } from '@/db'
 import { entries } from '@/db/schema'
-import { clearDecline, decline, removeGuest, signup, updateDeclineReason, updateWithdrawReason, withdraw } from '@/domain/entries'
+import { clearDecline, decline, removeGuest, signup, updateDeclineReason, withdraw } from '@/domain/entries'
 import { advanceMatch } from '@/domain/lock'
 import { notifyLiveOffers } from '@/domain/notifications'
 import { claimOffer, joinQueue, leaveQueue } from '@/domain/queue'
@@ -75,30 +75,16 @@ export async function declineAction(_prev: ActionResult | null, formData: FormDa
   return run(formData, { match: ({ db, member, matchId, now }) => decline(db, { memberId: member.id, matchId, now }) }, true)
 }
 
-// Both reason actions run from the post-action dialog; "skip" sends no reason and just clears the prompt.
-function reasonFrom(formData: FormData): string | null {
-  return formData.get('skip') === null ? (formData.get('withdrawReason') as string | null) || null : null
-}
-
-export async function updateWithdrawReasonAction(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
-  const member = await requireMember()
-  const entryId = positiveId(formData.get('entryId'))
-  if (entryId === null) return { ok: false, code: 'NOT_FOUND' }
-
-  const result = await updateWithdrawReason(getDb(), {
-    entryId, actorMemberId: member.id, now: new Date(), reason: reasonFrom(formData),
-  })
-  revalidatePath('/')
-  return toActionResult(result)
-}
-
+// Runs from the post-action reason dialog; "skip" sends no reason and just clears the prompt.
 export async function updateDeclineReasonAction(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
   const member = await requireMember()
   const matchId = positiveId(formData.get('matchId'))
   if (matchId === null) return { ok: false, code: 'NOT_FOUND' }
 
+  const skipped = formData.get('skip') !== null
+  const reason = skipped ? null : (formData.get('withdrawReason') as string | null) || null
   const result = await updateDeclineReason(getDb(), {
-    memberId: member.id, matchId, now: new Date(), reason: reasonFrom(formData),
+    memberId: member.id, matchId, now: new Date(), reason,
   })
   revalidatePath('/')
   return toActionResult(result)

@@ -68,9 +68,7 @@ export default async function Home() {
 
   return (
     <main key={match.id} className="mx-auto w-full max-w-3xl space-y-4 px-4 py-8 pb-28 md:pb-8 text-start">
-      {view.reasonPrompt && (
-        <ReasonPrompt matchId={match.id} entryId={view.reasonPrompt.entryId} mode={view.reasonPrompt.mode} />
-      )}
+      {view.reasonPrompt && <ReasonPrompt matchId={match.id} />}
       <MatchCard
         match={match}
         phase={phase}

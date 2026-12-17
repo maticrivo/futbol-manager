@@ -28,7 +28,7 @@ export type MatchView = {
   guestOffers: Entry[]
   myResponse: MatchResponse
   /** The member just withdrew or declined and has not given a reason yet. */
-  reasonPrompt: { entryId: number; mode: 'withdraw' | 'decline' } | null
+  reasonPrompt: boolean
   bagDuty: BagDutyView | null
   bagHolder: BagPerson | null
 }
@@ -60,9 +60,8 @@ export async function getMatchView(
   if (!match) throw new Error(`Match ${matchId} not found`)
 
   // The roster query skips inactive rows, so read the viewer's own answer separately.
-  const [mine] = await db.select({
-    id: entries.id, status: entries.status, withdrawReasonPending: entries.withdrawReasonPending,
-  }).from(entries)
+  const [mine] = await db.select({ status: entries.status, withdrawReasonPending: entries.withdrawReasonPending })
+    .from(entries)
     .where(and(eq(entries.matchId, matchId), eq(entries.memberId, memberId)))
 
   const [duty] = await db.select({
@@ -120,9 +119,7 @@ export async function getMatchView(
     }
   }
 
-  const reasonPrompt: MatchView['reasonPrompt'] = mine?.withdrawReasonPending
-    ? { entryId: mine.id, mode: mine.status === 'declined' ? 'decline' : 'withdraw' }
-    : null
+  const reasonPrompt = mine?.withdrawReasonPending === true
 
   return {
     match, phase: phaseAt(match, now), spotsLeft: Math.max(0, match.capacity - roster.length - pendingOffers),

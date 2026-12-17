@@ -2,7 +2,7 @@
 
 import { useActionState } from 'react'
 import { useTranslations } from 'next-intl'
-import { updateDeclineReasonAction, updateWithdrawReasonAction } from '@/app/actions/match'
+import { updateDeclineReasonAction } from '@/app/actions/match'
 import { Button } from './ui/Button'
 import { Field } from './ui/Field'
 import { InlineMessage } from './ui/InlineMessage'
@@ -14,15 +14,9 @@ const reasons = ['sick', 'travel', 'injury', 'other'] as const
  * The page renders it from `MatchView.reasonPrompt`, so it survives the revalidation
  * that removes the answer buttons.
  */
-export default function ReasonPrompt({ matchId, entryId, mode }: {
-  matchId: number
-  entryId: number
-  mode: 'withdraw' | 'decline'
-}) {
+export default function ReasonPrompt({ matchId }: { matchId: number }) {
   const t = useTranslations()
-  const [state, formAction] = useActionState(
-    mode === 'decline' ? updateDeclineReasonAction : updateWithdrawReasonAction, null,
-  )
+  const [state, formAction] = useActionState(updateDeclineReasonAction, null)
 
   return (
     <div role="dialog" aria-modal="true" aria-labelledby="reason-prompt-title" className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
@@ -30,7 +24,6 @@ export default function ReasonPrompt({ matchId, entryId, mode }: {
         <h2 id="reason-prompt-title" className="text-lg font-semibold text-ink">{t('match.withdrawReasonTitle')}</h2>
         <form action={formAction} className="space-y-3">
           <input type="hidden" name="matchId" value={matchId} />
-          <input type="hidden" name="entryId" value={entryId} />
           <Field label={t('match.withdrawReason')}>
             <select
               name="withdrawReason"

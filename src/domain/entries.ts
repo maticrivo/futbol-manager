@@ -116,27 +116,11 @@ export async function withdraw(
     if (entry.status !== 'confirmed') return err('NOT_WITHDRAWABLE')
     if (isLocked(match, now)) return err('LOCKED')
 
-    const update = { status: 'withdrawn', withdrawReason: null, withdrawReasonPending: true, updatedAt: now } as const
+    // Same answer as "No voy": cancelling a spot means the member is not coming.
+    const update = { status: 'declined', withdrawReason: null, withdrawReasonPending: true, updatedAt: now } as const
     await tx.update(entries).set(update).where(eq(entries.id, entryId))
     const { offerNext } = await import('./queue')
     await offerNext(db, match.id, now, tx)
-    return ok(await readEntry(tx, entryId))
-  })
-}
-
-export async function updateWithdrawReason(
-  db: Db,
-  { entryId, actorMemberId, now, reason }: { entryId: number; actorMemberId: string; now: Date; reason: string | null },
-): Promise<Result<Entry, 'NOT_FOUND' | 'NOT_OWNER' | 'NOT_WITHDRAWN'>> {
-  return db.transaction(async tx => {
-    const [entry] = await tx.select().from(entries)
-      .where(eq(entries.id, entryId)).for('update')
-    if (!entry) return err('NOT_FOUND')
-    if (entry.memberId !== actorMemberId) return err('NOT_OWNER')
-    if (entry.status !== 'withdrawn') return err('NOT_WITHDRAWN')
-
-    const update = { withdrawReason: reason, withdrawReasonPending: false, updatedAt: now } as const
-    await tx.update(entries).set(update).where(eq(entries.id, entryId))
     return ok(await readEntry(tx, entryId))
   })
 }
