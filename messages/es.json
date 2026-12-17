@@ -352,6 +352,20 @@
       "linking": "Vinculando…",
       "linked": "Cuenta vinculada."
     },
+    "guestEntries": {
+      "link": "Entradas de invitados",
+      "back": "Volver a miembros",
+      "title": "Convertir entradas de invitados",
+      "forMember": "Para {name}",
+      "empty": "No hay entradas de invitados para convertir.",
+      "guest": "Invitado",
+      "host": "Anfitrión",
+      "match": "Partido",
+      "paid": "Pagado como invitado",
+      "convert": "Convertir a miembro",
+      "converting": "Convirtiendo…",
+      "hint": "Las entradas seleccionadas pasan a ser del miembro. Los partidos jugados o bloqueados se agregan a su factura mensual y los pagos de invitado quedan como saldo pagado."
+    },
     "settings": {
       "title": "Configuración",
       "capacity": "Capacidad",

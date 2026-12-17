@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { getLocale, getTranslations } from 'next-intl/server'
 import AddMemberByEmailForm from '@/components/AddMemberByEmailForm'
 import MemberActions from '@/components/MemberActions'
@@ -10,6 +11,7 @@ import { requireAdmin } from '@/lib/auth'
 import { TZ } from '@/lib/time'
 import { Card } from '@/components/ui/Card'
 import { Badge } from '@/components/ui/Badge'
+import { Button } from '@/components/ui/Button'
 
 export default async function AdminMembers() {
   const admin = await requireAdmin()
@@ -85,6 +87,15 @@ export default async function AdminMembers() {
                 role={member.role}
                 isSuperuser={isConfiguredAdminEmail(member.email)}
               />
+              {member.status === 'active' && (
+                <div>
+                  <Button asChild variant="outline" size="sm">
+                    <Link href={`/admin/members/${member.id}/guest-entries`}>
+                      {t('members.guestEntries.link')}
+                    </Link>
+                  </Button>
+                </div>
+              )}
               {member.status === 'pending' && (
                 activeTargets.some((target) => target.id !== member.id) ? (
                   <LinkMemberForm
