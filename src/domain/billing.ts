@@ -1,12 +1,13 @@
-import { and, eq, inArray, sum } from 'drizzle-orm'
+import { and, asc, eq, inArray, ne, sum } from 'drizzle-orm'
 import { alias } from 'drizzle-orm/pg-core'
 import type { Db, Executor, Tx } from '@/db'
 import { charges, entries, expenses, guestPayments, matches, users, paymentAllocations, payments } from '@/db/schema'
 import { err, ok, type Result } from '@/lib/result'
 import { billingMonthOf } from '@/lib/time'
 import { writeAudit } from './audit'
-import { isValidReason, lockAdminActor, type Charge } from './charges'
-import { lockMatch } from './entries'
+import { allocateAvailableCredit } from './allocations'
+import { chargeAddedMember, isValidReason, lockAdminActor, type Charge } from './charges'
+import { lockMatch, type Entry } from './entries'
 import type { Match } from './matches'
 import { getSettings } from './settings'
 
@@ -243,6 +244,176 @@ export async function listGuestPayments(db: Db, matchId: number): Promise<MatchG
     .where(eq(entries.matchId, matchId))
     .orderBy(guestPayments.paidAt, guestPayments.id)
   return rows.map(({ payment, guestName, hostMemberId, hostName }) => ({ ...payment, guestName, hostMemberId, hostName }))
+}
+
+export type ConvertibleGuestEntry = {
+  entryId: number
+  matchId: number
+  matchDate: string
+  kickoffAt: Date
+  guestName: string
+  hostName: string | null
+  hasActivePayment: boolean
+}
+
+export async function listConvertibleGuestEntries(db: Db, memberId: string): Promise<ConvertibleGuestEntry[]> {
+  const hosts = alias(users, 'hosts')
+  const occupiedRows = await db.select({ matchId: entries.matchId }).from(entries)
+    .where(eq(entries.memberId, memberId))
+  const occupied = new Set(occupiedRows.map(row => row.matchId))
+  const rows = await db.select({
+    entryId: entries.id,
+    matchId: entries.matchId,
+    matchDate: matches.matchDate,
+    kickoffAt: matches.kickoffAt,
+    guestName: entries.guestName,
+    hostName: hosts.name,
+  }).from(entries)
+    .innerJoin(matches, eq(matches.id, entries.matchId))
+    .leftJoin(hosts, eq(hosts.id, entries.hostMemberId))
+    .where(and(eq(entries.kind, 'guest'), eq(entries.status, 'confirmed'), ne(matches.status, 'cancelled')))
+    .orderBy(asc(entries.guestName), asc(hosts.name), asc(matches.matchDate))
+  const candidates = rows.filter(row => !occupied.has(row.matchId))
+
+  const activePaymentEntryIds = new Set<number>()
+  const entryIds = candidates.map(row => row.entryId)
+  if (entryIds.length > 0) {
+    const money = await db.select().from(guestPayments).where(inArray(guestPayments.entryId, entryIds))
+    const refundedIds = new Set(money
+      .filter(row => row.kind === 'refund' && row.refundOfId !== null)
+      .map(row => row.refundOfId))
+    for (const row of money) {
+      if (row.kind === 'payment' && !refundedIds.has(row.id)) activePaymentEntryIds.add(row.entryId)
+    }
+  }
+
+  return candidates.map(row => ({
+    ...row,
+    guestName: row.guestName ?? '',
+    hasActivePayment: activePaymentEntryIds.has(row.entryId),
+  }))
+}
+
+export type ConvertGuestEntriesError =
+  | 'FORBIDDEN' | 'NOT_FOUND' | 'MEMBER_NOT_FOUND' | 'TARGET_NOT_ACTIVE'
+  | 'NOT_GUEST' | 'NOT_CONFIRMED' | 'MATCH_CANCELLED' | 'MEMBER_ALREADY_IN_MATCH' | 'NO_ENTRIES'
+
+export async function convertGuestEntriesToMember(
+  db: Db,
+  { actorId, memberId, entryIds, now }: {
+    actorId: string; memberId: string; entryIds: number[]; now: Date
+  },
+): Promise<Result<{
+  entries: Entry[]
+  chargesCreated: number
+  transferredGuestPayments: number
+}, ConvertGuestEntriesError>> {
+  return db.transaction(async tx => {
+    const ids = [...new Set(entryIds)].sort((a, b) => a - b)
+    if (ids.length === 0) return err('NO_ENTRIES')
+
+    const located = await tx.select({ matchId: entries.matchId }).from(entries).where(inArray(entries.id, ids))
+    const matchIds = [...new Set(located.map(row => row.matchId))].sort((a, b) => a - b)
+    const lockedMatches = matchIds.length === 0
+      ? []
+      : await tx.select().from(matches).where(inArray(matches.id, matchIds))
+        .orderBy(asc(matches.id)).for('update')
+    const matchById = new Map(lockedMatches.map(match => [match.id, match]))
+
+    const userIds = [...new Set([actorId, memberId])].sort()
+    const lockedUsers = await tx.select().from(users).where(inArray(users.id, userIds))
+      .orderBy(asc(users.id)).for('update')
+    const actor = lockedUsers.find(member => member.id === actorId)
+    if (!actor || actor.role !== 'admin') return err('FORBIDDEN')
+    const target = lockedUsers.find(member => member.id === memberId)
+    if (!target) return err('MEMBER_NOT_FOUND')
+    if (target.status !== 'active') return err('TARGET_NOT_ACTIVE')
+
+    const lockedEntries = await tx.select().from(entries).where(inArray(entries.id, ids))
+      .orderBy(asc(entries.id)).for('update')
+    const entryById = new Map(lockedEntries.map(entry => [entry.id, entry]))
+    const seenMatches = new Set<number>()
+    for (const id of ids) {
+      const entry = entryById.get(id)
+      if (!entry) return err('NOT_FOUND')
+      if (entry.kind !== 'guest') return err('NOT_GUEST')
+      if (entry.status !== 'confirmed') return err('NOT_CONFIRMED')
+      const match = matchById.get(entry.matchId)
+      if (!match) return err('NOT_FOUND')
+      if (match.status === 'cancelled') return err('MATCH_CANCELLED')
+      if (seenMatches.has(match.id)) return err('MEMBER_ALREADY_IN_MATCH')
+      seenMatches.add(match.id)
+      const [existing] = await tx.select({ id: entries.id }).from(entries)
+        .where(and(eq(entries.matchId, match.id), eq(entries.memberId, memberId))).limit(1)
+      if (existing) return err('MEMBER_ALREADY_IN_MATCH')
+    }
+
+    const updatedEntries: Entry[] = []
+    for (const id of ids) {
+      const entry = entryById.get(id)!
+      const [updated] = await tx.update(entries).set({
+        kind: 'member', memberId, guestName: null, hostMemberId: null, updatedAt: now,
+      }).where(eq(entries.id, id)).returning()
+      updatedEntries.push(updated)
+      await writeAudit(tx, {
+        actorId, action: 'entry.convert_to_member', entity: 'entry', entityId: String(id),
+        detail: { guestName: entry.guestName, hostMemberId: entry.hostMemberId, matchId: entry.matchId },
+        createdAt: now,
+      })
+    }
+
+    let chargesCreated = 0
+    for (const match of lockedMatches) {
+      if (match.status !== 'locked' && match.status !== 'played') continue
+      await chargeAddedMember(tx, match, memberId, now)
+      chargesCreated++
+    }
+
+    let transferredGuestPayments = 0
+    for (const entry of updatedEntries) {
+      const money = await tx.select().from(guestPayments).where(eq(guestPayments.entryId, entry.id))
+        .orderBy(asc(guestPayments.id))
+      const refundedIds = new Set(money
+        .filter(row => row.kind === 'refund' && row.refundOfId !== null)
+        .map(row => row.refundOfId))
+      const match = matchById.get(entry.matchId)!
+      const month = billingMonthOf(match.kickoffAt)
+
+      for (const original of money) {
+        if (original.kind !== 'payment' || refundedIds.has(original.id)) continue
+        const refund = await insertGuestRefund(tx, original, { actorId, now, note: 'Converted to member' })
+        if (!refund.ok) throw new Error(`Cannot refund guest payment ${original.id}: ${refund.code}`)
+
+        const note = `Converted guest payment #${original.id}${original.note ? `: ${original.note}` : ''}`.slice(0, 255)
+        const [payment] = await tx.insert(payments).values({
+          memberId, amountAgorot: original.amountAgorot, paidAt: original.paidAt, method: 'other',
+          note, recordedBy: actorId, createdAt: now,
+        }).returning()
+
+        const [debt] = await tx.select({ total: sum(charges.amountAgorot) }).from(charges)
+          .where(and(
+            eq(charges.memberId, memberId), eq(charges.billingMonth, month), eq(charges.status, 'charged'),
+          ))
+        const [credited] = await tx.select({ total: sum(paymentAllocations.amountAgorot) })
+          .from(paymentAllocations).innerJoin(payments, eq(payments.id, paymentAllocations.paymentId))
+          .where(and(eq(payments.memberId, memberId), eq(paymentAllocations.billingMonth, month)))
+        const outstanding = Math.max(0, Number(debt?.total ?? 0) - Number(credited?.total ?? 0))
+        const allocated = Math.min(original.amountAgorot, outstanding)
+        if (allocated > 0) {
+          await tx.insert(paymentAllocations).values({
+            paymentId: payment.id, billingMonth: month, amountAgorot: allocated, createdAt: now,
+          })
+        }
+        if (allocated < original.amountAgorot) await allocateAvailableCredit(tx, memberId, now)
+        await writeAudit(tx, {
+          actorId, action: 'payment.record', entity: 'payment', entityId: String(payment.id), createdAt: now,
+        })
+        transferredGuestPayments++
+      }
+    }
+
+    return ok({ entries: updatedEntries, chargesCreated, transferredGuestPayments })
+  })
 }
 
 export async function cancelMatch(
