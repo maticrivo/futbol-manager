@@ -55,8 +55,8 @@ New function in `src/domain/billing.ts`:
 `convertGuestEntriesToMember(db, { actorId, memberId, entryIds, now })`
 
 Returns `Result<{ entries: Entry[]; chargesCreated: number; transferredGuestPayments: number },
-'FORBIDDEN' | 'NOT_FOUND' | 'MEMBER_NOT_ACTIVE' | 'NOT_GUEST' | 'NOT_CONFIRMED' |
-'MATCH_CANCELLED' | 'ALREADY_IN_MATCH' | 'NO_ENTRIES'>`.
+'FORBIDDEN' | 'NOT_FOUND' | 'MEMBER_NOT_FOUND' | 'TARGET_NOT_ACTIVE' | 'NOT_GUEST' | 'NOT_CONFIRMED' |
+'MATCH_CANCELLED' | 'MEMBER_ALREADY_IN_MATCH' | 'NO_ENTRIES'>`.
 
 In one transaction:
 
@@ -64,14 +64,15 @@ In one transaction:
 2. Resolve each entry's match and lock all distinct matches in ascending id
    order first, then lock `actorId` and `memberId` user rows in ascending id
    order, then the entries in ascending id order.
-3. Actor must be admin → `FORBIDDEN`. Target member must exist and be
-   `active` → `NOT_FOUND` / `MEMBER_NOT_ACTIVE`.
+3. Actor must be admin → `FORBIDDEN`. Target member must exist → `MEMBER_NOT_FOUND`
+   and be `active` → `TARGET_NOT_ACTIVE`.
 4. Lock and validate all entries before any write:
    - entry exists → `NOT_FOUND`;
    - `kind === 'guest'` → `NOT_GUEST`;
    - `status === 'confirmed'` → `NOT_CONFIRMED`;
    - match not cancelled → `MATCH_CANCELLED`;
-   - target member has no existing entry row on that match → `ALREADY_IN_MATCH`.
+   - target member has no existing entry row on that match, and two selected
+     entries do not share a match → `MEMBER_ALREADY_IN_MATCH`.
 5. For each entry, update it to `kind = 'member'`, `memberId`, clearing
    `guestName` and `hostMemberId`, keeping status, attendance and timestamps
    except `updatedAt = now`.
@@ -110,10 +111,9 @@ guest payment card because it is no longer a guest.
 ## i18n and errors
 
 - Add copy keys under `admin.members.guestEntries.*` in `he`, `en`, `es`.
-- No new error codes are needed; reuse existing messages (`FORBIDDEN`,
-  `NOT_FOUND`, `MEMBER_NOT_ACTIVE`, `NOT_GUEST`, `NOT_CONFIRMED`,
-  `MATCH_CANCELLED`, `ALREADY_IN_MATCH`). Add a message only for `NO_ENTRIES`
-  if the form cannot prevent an empty submission.
+- Add error codes `MEMBER_ALREADY_IN_MATCH` and `NO_ENTRIES` with copy in all
+  three locales. Reuse `FORBIDDEN`, `NOT_FOUND`, `MEMBER_NOT_FOUND`,
+  `TARGET_NOT_ACTIVE`, `NOT_GUEST`, `NOT_CONFIRMED`, `MATCH_CANCELLED`.
 
 ## Tests
 
@@ -135,8 +135,9 @@ guest payment card because it is no longer a guest.
   `/admin/members`.
 - Only active members can be conversion targets.
 - Any entry row already holding the target member on a match (even a stale
-  declined/removed row) blocks conversion with `ALREADY_IN_MATCH` rather than
-  merging or deleting history.
+  declined/removed row), or two selected guest entries on the same match,
+  blocks conversion with `MEMBER_ALREADY_IN_MATCH` rather than merging or
+  deleting history.
 - Upcoming scheduled matches can also be converted; charges wait for lock.
 - Transferred guest payments keep their original `paidAt` and use method
   `other`.
