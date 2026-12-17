@@ -35,6 +35,7 @@ export const users = pgTable('user', {
   status: memberStatusEnum('status').default('pending').notNull(),
   phone: varchar('phone', { length: 40 }),
   nickname: varchar('nickname', { length: 60 }),
+  disabledReason: varchar('disabled_reason', { length: 255 }),
   locale: varchar('locale', { length: 5 }).default('en').notNull(),
   createdAt: createdAt(),
   updatedAt: updatedAt(),

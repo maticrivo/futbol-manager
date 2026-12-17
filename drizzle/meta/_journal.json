@@ -71,6 +71,13 @@
       "when": 1797178228880,
       "tag": "0009_good_titania",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797511340613,
+      "tag": "0010_new_black_cat",
+      "breakpoints": true
     }
   ]
 }

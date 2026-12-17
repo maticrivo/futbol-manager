@@ -1,0 +1,1 @@
+ALTER TABLE "user" ADD COLUMN "disabled_reason" varchar(255);

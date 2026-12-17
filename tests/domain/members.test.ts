@@ -90,6 +90,46 @@ describe('member listing and status', () => {
     expect(await setMemberStatus(testDb, admin.id, admin.id, 'disabled')).toEqual({ ok: false, code: 'FORBIDDEN' })
     expect(await setMemberStatus(testDb, member.id, admin.id, 'disabled')).toEqual({ ok: false, code: 'FORBIDDEN' })
   })
+
+  it('stores and audits a trimmed disable reason and clears it on re-enable', async () => {
+    const admin = (await createMember(testDb, { name: 'Admin', email: 'admin@example.com', role: 'admin' })).member
+    const target = (await createMember(testDb, { name: 'Player', email: 'player@example.com' })).member
+
+    expect(await setMemberStatus(testDb, admin.id, target.id, 'disabled', '  Violated rules  ')).toEqual({
+      ok: true,
+      value: expect.objectContaining({ id: target.id, status: 'disabled', disabledReason: 'Violated rules' }),
+    })
+
+    const audits = await testDb.select().from(auditLog).where(eq(auditLog.action, 'member.status'))
+    expect(audits).toHaveLength(1)
+    expect(audits[0].detail).toEqual({ status: 'disabled', reason: 'Violated rules' })
+
+    expect(await setMemberStatus(testDb, admin.id, target.id, 'active')).toEqual({
+      ok: true,
+      value: expect.objectContaining({ status: 'active', disabledReason: null }),
+    })
+  })
+
+  it('treats a blank disable reason as no reason', async () => {
+    const admin = (await createMember(testDb, { name: 'Admin', email: 'admin@example.com', role: 'admin' })).member
+    const target = (await createMember(testDb, { name: 'Player', email: 'player@example.com' })).member
+
+    expect(await setMemberStatus(testDb, admin.id, target.id, 'disabled', '   ')).toEqual({
+      ok: true,
+      value: expect.objectContaining({ status: 'disabled', disabledReason: null }),
+    })
+  })
+
+  it('rejects a disable reason longer than 255 code points', async () => {
+    const admin = (await createMember(testDb, { name: 'Admin', email: 'admin@example.com', role: 'admin' })).member
+    const target = (await createMember(testDb, { name: 'Player', email: 'player@example.com' })).member
+
+    expect(await setMemberStatus(testDb, admin.id, target.id, 'disabled', 'x'.repeat(256))).toEqual({
+      ok: false,
+      code: 'INVALID_REASON',
+    })
+    expect((await listMembers(testDb)).find((member) => member.id === target.id)!.status).toBe('active')
+  })
 })
 
 describe('updateMemberProfile', () => {

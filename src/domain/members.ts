@@ -83,8 +83,9 @@ export async function setMemberStatus(
   db: Db,
   actorId: string,
   memberId: string,
-  status: 'active' | 'disabled' | 'pending'
-): Promise<Result<Member, 'FORBIDDEN' | 'NOT_FOUND'>> {
+  status: 'active' | 'disabled' | 'pending',
+  reason?: string
+): Promise<Result<Member, 'FORBIDDEN' | 'NOT_FOUND' | 'INVALID_REASON'>> {
   return await db.transaction(async (tx) => {
     // Global lock order: user rows first, in ascending text-id order.
     const ids = Array.from(new Set([actorId, memberId])).sort()
@@ -111,9 +112,15 @@ export async function setMemberStatus(
       return err('FORBIDDEN')
     }
 
+    const trimmedReason = reason?.trim() ?? ''
+    if (status === 'disabled' && trimmedReason.length > 0 && [...trimmedReason].length > 255) {
+      return err('INVALID_REASON')
+    }
+    const disabledReason = status === 'disabled' && trimmedReason.length > 0 ? trimmedReason : null
+
     await tx
       .update(users)
-      .set({ status })
+      .set({ status, disabledReason })
       .where(eq(users.id, memberId))
 
     if (status === 'disabled') {
@@ -125,7 +132,7 @@ export async function setMemberStatus(
       action: 'member.status',
       entity: 'member',
       entityId: memberId,
-      detail: { status },
+      detail: status === 'disabled' ? { status, reason: disabledReason } : { status },
     })
 
     const [updated] = await tx
