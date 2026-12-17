@@ -558,6 +558,8 @@
     "MEMBER_NOT_FOUND": "No se encontró a ese miembro.",
     "MEMBER_NOT_ACTIVE": "Solo los miembros activos pueden ser administradores.",
     "TARGET_MONTH_REQUIRED": "Falta el mes de destino.",
+    "NO_ENTRIES": "Elegí al menos una entrada de invitado.",
+    "MEMBER_ALREADY_IN_MATCH": "Este miembro ya tiene una inscripción en ese partido.",
     "UNKNOWN": "Algo salió mal. Probá de nuevo.",
     "NOT_FOUND_DESC": "La página que buscás no existe o se movió.",
     "NOT_PENDING": "Solo se pueden vincular miembros pendientes.",

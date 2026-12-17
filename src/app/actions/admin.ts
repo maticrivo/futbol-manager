@@ -7,7 +7,7 @@ import { redirect } from 'next/navigation'
 import { getDb } from '@/db'
 import { charges, entries, guestPayments, users } from '@/db/schema'
 import { drawBagNow, recordBagTaker } from '@/domain/bag'
-import { cancelMatch, recordGuestPayment, recordPayment, refundGuestPayment, setMonthlyExpense } from '@/domain/billing'
+import { cancelMatch, convertGuestEntriesToMember, recordGuestPayment, recordPayment, refundGuestPayment, setMonthlyExpense } from '@/domain/billing'
 import { restoreCharge, waiveCharge } from '@/domain/charges'
 import { adminAddEntry, adminRemoveEntry, advanceMatch, setAttendance } from '@/domain/lock'
 import { createMember, isValidEmail, linkPendingMemberToMember, setMemberRole, setMemberStatus, updateMemberProfile, type MemberProfilePatch } from '@/domain/members'
@@ -635,6 +635,33 @@ export async function refundGuestPaymentAction(_prev: ActionResult | null, formD
   if (!result.ok) return { ok: false, code: result.code }
 
   revalidateMatch(matchId)
+  return { ok: true }
+}
+
+export async function convertGuestEntriesAction(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
+  const admin = await requireAdmin()
+  const db = getDb()
+
+  const memberId = parseUserId(formData.get('memberId'))
+  if (memberId === null) return { ok: false, code: 'NOT_FOUND' }
+  const rawIds = formData.getAll('entryId')
+  if (rawIds.length === 0) return { ok: false, code: 'NO_ENTRIES' }
+  const entryIds = rawIds.map(positiveId)
+  if (entryIds.some(id => id === null)) return { ok: false, code: 'NOT_FOUND' }
+
+  const result = await convertGuestEntriesToMember(db, {
+    actorId: admin.id, memberId, entryIds: entryIds as number[], now: new Date(),
+  })
+  if (!result.ok) return toActionResult(result)
+
+  revalidatePath('/admin/members')
+  revalidatePath('/admin')
+  revalidatePath('/admin/money')
+  revalidatePath('/bill')
+  revalidatePath(`/admin/members/${memberId}/guest-entries`)
+  for (const matchId of new Set(result.value.entries.map(entry => entry.matchId))) {
+    revalidatePath(`/admin/matches/${matchId}`)
+  }
   return { ok: true }
 }
 

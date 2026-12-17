@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { revalidatePath } from 'next/cache'
 import {
   addMemberAction,
+  convertGuestEntriesAction,
   createNextMatchAction,
   linkMemberAction,
   setMemberRoleAction,
@@ -10,11 +11,11 @@ import {
   updateMemberAction,
   updateSettingsAction,
 } from '@/app/actions/admin'
-import { auditLog, matches } from '@/db/schema'
+import { auditLog, entries, matches } from '@/db/schema'
 import { createMember, listMembers, setMemberRole } from '@/domain/members'
 import { createMatchForDate, getSettings } from '@/domain/matches'
 import { requireAdmin } from '@/lib/auth'
-import { resetDb, testDb } from '../db'
+import { resetDb, testDb, insertGuest } from '../db'
 
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
 vi.mock('@/lib/auth', () => ({ requireAdmin: vi.fn() }))
@@ -406,4 +407,66 @@ it('setMemberRoleAction treats an unchanged role as a no-op with no audit entry'
 
   expect(await setMemberRoleAction(null, roleForm(target.id, 'admin'))).toEqual({ ok: true })
   expect(await testDb.select().from(auditLog).where(eq(auditLog.action, 'member.role'))).toHaveLength(0)
+})
+
+function convertForm(memberId: string, entryIds: number[]) {
+  const data = idForm(memberId)
+  for (const entryId of entryIds) data.append('entryId', String(entryId))
+  return data
+}
+
+it('convertGuestEntriesAction converts entries and revalidates affected pages', async () => {
+  const admin = (await createMember(testDb, { name: 'Boss', role: 'admin' })).member
+  const target = (await createMember(testDb, { name: 'Ana' })).member
+  const host = (await createMember(testDb, { name: 'Host' })).member
+  const match = await createMatchForDate(testDb, '2027-03-30')
+  const guest = await insertGuest(testDb, {
+    hostMemberId: host.id, matchId: match.id, name: 'Dani', now: new Date('2027-03-26T10:00:00Z'),
+  })
+  vi.mocked(requireAdmin).mockResolvedValue(admin)
+
+  expect(await convertGuestEntriesAction(null, convertForm(target.id, [guest.id]))).toEqual({ ok: true })
+  const [stored] = await testDb.select().from(entries).where(eq(entries.id, guest.id))
+  expect(stored).toMatchObject({ kind: 'member', memberId: target.id, guestName: null })
+
+  expect(revalidatePath).toHaveBeenCalledWith('/admin/members')
+  expect(revalidatePath).toHaveBeenCalledWith('/admin')
+  expect(revalidatePath).toHaveBeenCalledWith('/admin/money')
+  expect(revalidatePath).toHaveBeenCalledWith('/bill')
+  expect(revalidatePath).toHaveBeenCalledWith(`/admin/members/${target.id}/guest-entries`)
+  expect(revalidatePath).toHaveBeenCalledWith(`/admin/matches/${match.id}`)
+})
+
+it('convertGuestEntriesAction rejects missing or bad input without revalidating', async () => {
+  const admin = (await createMember(testDb, { name: 'Boss', role: 'admin' })).member
+  const target = (await createMember(testDb, { name: 'Ana' })).member
+  vi.mocked(requireAdmin).mockResolvedValue(admin)
+
+  expect(await convertGuestEntriesAction(null, convertForm(target.id, [])))
+    .toEqual({ ok: false, code: 'NO_ENTRIES' })
+  expect(await convertGuestEntriesAction(null, convertForm('', [1])))
+    .toEqual({ ok: false, code: 'NOT_FOUND' })
+  expect(await convertGuestEntriesAction(null, convertForm(target.id, [0])))
+    .toEqual({ ok: false, code: 'NOT_FOUND' })
+  expect(await convertGuestEntriesAction(null, convertForm(crypto.randomUUID(), [1])))
+    .toEqual({ ok: false, code: 'MEMBER_NOT_FOUND' })
+  expect(revalidatePath).not.toHaveBeenCalled()
+})
+
+it('convertGuestEntriesAction passes domain rejection codes through without revalidating', async () => {
+  const admin = (await createMember(testDb, { name: 'Boss', role: 'admin' })).member
+  const target = (await createMember(testDb, { name: 'Ana' })).member
+  const host = (await createMember(testDb, { name: 'Host' })).member
+  const match = await createMatchForDate(testDb, '2027-03-30')
+  await testDb.insert(entries).values({
+    matchId: match.id, kind: 'member', memberId: target.id, status: 'declined',
+  })
+  const guest = await insertGuest(testDb, {
+    hostMemberId: host.id, matchId: match.id, name: 'Dani', now: new Date('2027-03-26T10:00:00Z'),
+  })
+  vi.mocked(requireAdmin).mockResolvedValue(admin)
+
+  expect(await convertGuestEntriesAction(null, convertForm(target.id, [guest.id])))
+    .toEqual({ ok: false, code: 'MEMBER_ALREADY_IN_MATCH' })
+  expect(revalidatePath).not.toHaveBeenCalled()
 })

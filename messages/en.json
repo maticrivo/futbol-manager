@@ -558,6 +558,8 @@
     "MEMBER_NOT_FOUND": "That member could not be found.",
     "MEMBER_NOT_ACTIVE": "Only active members can be made admins.",
     "TARGET_MONTH_REQUIRED": "A target month is required.",
+    "NO_ENTRIES": "Select at least one guest entry.",
+    "MEMBER_ALREADY_IN_MATCH": "This member already has an entry for that match.",
     "UNKNOWN": "Something went wrong. Please try again.",
     "NOT_FOUND_DESC": "The page you are looking for does not exist or has been moved.",
     "NOT_PENDING": "Only pending members can be linked.",
