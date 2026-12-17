@@ -3,6 +3,7 @@
     "appName": "Tuesday Football",
     "cancel": "Cancel",
     "skip": "Skip",
+    "save": "Save",
     "loading": "Loading…",
     "refreshing": "Refreshing…"
   },
@@ -100,6 +101,7 @@
     "guestOf": "(Guest of <bidi>{host}</bidi>)",
     "signup": "Sign up",
     "withdraw": "Withdraw",
+    "withdrawReasonTitle": "Why aren’t you coming?",
     "withdrawReason": "Reason",
     "withdrawReasonPlaceholder": "Select a reason (optional)",
     "withdrawReasons": {

@@ -99,7 +99,10 @@ export async function adminAddEntry(
     let entryId: number
     if (existing) {
       // As in signup: a reused row is listed by when the member was added back.
-      await tx.update(entries).set({ ...confirmed, attended: null, offeredAt: null, offerExpiresAt: null, createdAt: now })
+      await tx.update(entries).set({
+        ...confirmed, attended: null, offeredAt: null, offerExpiresAt: null, createdAt: now,
+        withdrawReason: null, withdrawReasonPending: false,
+      })
         .where(eq(entries.id, existing.id))
       entryId = existing.id
     } else {

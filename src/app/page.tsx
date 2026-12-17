@@ -11,6 +11,7 @@ import RainForecast from '@/components/RainForecast'
 import RosterList from '@/components/RosterList'
 import MobileActionBar from '@/components/MobileActionBar'
 import AnswerActions from '@/components/AnswerActions'
+import ReasonPrompt from '@/components/ReasonPrompt'
 import ResponsesPanel from '@/components/ResponsesPanel'
 import { getDb } from '@/db'
 import { advanceMatch } from '@/domain/lock'
@@ -67,6 +68,9 @@ export default async function Home() {
 
   return (
     <main key={match.id} className="mx-auto w-full max-w-3xl space-y-4 px-4 py-8 pb-28 md:pb-8 text-start">
+      {view.reasonPrompt && (
+        <ReasonPrompt matchId={match.id} entryId={view.reasonPrompt.entryId} mode={view.reasonPrompt.mode} />
+      )}
       <MatchCard
         match={match}
         phase={phase}

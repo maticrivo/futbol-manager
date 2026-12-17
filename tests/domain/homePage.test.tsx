@@ -82,6 +82,18 @@ async function scenario({ full = false, declined = true } = {}) {
   return { match, admin, viewer }
 }
 
+it('asks for a reason on the page after a withdrawal or a no, until it is answered or skipped', async () => {
+  const { match, viewer } = await scenario({ declined: false })
+  expect(await render(viewer)).not.toContain('withdrawReasonTitle')
+
+  await testDb.insert(entries).values({
+    matchId: match.id, memberId: viewer.id, kind: 'member', status: 'declined', withdrawReasonPending: true,
+  })
+  const html = await render(viewer)
+  expect(html).toContain('withdrawReasonTitle')
+  expect(html).toContain('withdrawReasons.sick')
+})
+
 it('shows the candidate card from signup open with only the viewer’s candidates', async () => {
   const { match, viewer } = await scenario()
   const { member: other } = await createMember(testDb, { name: 'Other' })

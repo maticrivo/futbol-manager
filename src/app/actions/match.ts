@@ -75,16 +75,19 @@ export async function declineAction(_prev: ActionResult | null, formData: FormDa
   return run(formData, { match: ({ db, member, matchId, now }) => decline(db, { memberId: member.id, matchId, now }) }, true)
 }
 
+// Both reason actions run from the post-action dialog; "skip" sends no reason and just clears the prompt.
+function reasonFrom(formData: FormData): string | null {
+  return formData.get('skip') === null ? (formData.get('withdrawReason') as string | null) || null : null
+}
+
 export async function updateWithdrawReasonAction(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
   const member = await requireMember()
   const entryId = positiveId(formData.get('entryId'))
-  const matchId = positiveId(formData.get('matchId'))
-  if (entryId === null || matchId === null) return { ok: false, code: 'NOT_FOUND' }
+  if (entryId === null) return { ok: false, code: 'NOT_FOUND' }
 
-  const db = getDb()
-  const now = new Date()
-  await advanceMatch(db, matchId, now)
-  const result = await updateWithdrawReason(db, { entryId, actorMemberId: member.id, now, reason: formData.get('withdrawReason') as string | null })
+  const result = await updateWithdrawReason(getDb(), {
+    entryId, actorMemberId: member.id, now: new Date(), reason: reasonFrom(formData),
+  })
   revalidatePath('/')
   return toActionResult(result)
 }
@@ -94,10 +97,9 @@ export async function updateDeclineReasonAction(_prev: ActionResult | null, form
   const matchId = positiveId(formData.get('matchId'))
   if (matchId === null) return { ok: false, code: 'NOT_FOUND' }
 
-  const db = getDb()
-  const now = new Date()
-  await advanceMatch(db, matchId, now)
-  const result = await updateDeclineReason(db, { memberId: member.id, matchId, now, reason: formData.get('withdrawReason') as string | null })
+  const result = await updateDeclineReason(getDb(), {
+    memberId: member.id, matchId, now: new Date(), reason: reasonFrom(formData),
+  })
   revalidatePath('/')
   return toActionResult(result)
 }

@@ -5,7 +5,8 @@ import type { Db } from '@/db'
 import * as schema from '@/db/schema'
 import { entries, matches, users } from '@/db/schema'
 import {
-  clearDecline, confirmedCount, decline, freeSpots, pendingOfferCount, removeGuest, signup, withdraw,
+  clearDecline, confirmedCount, decline, freeSpots, pendingOfferCount, removeGuest, signup,
+  updateDeclineReason, updateWithdrawReason, withdraw,
 } from '@/domain/entries'
 import { createMatchForDate } from '@/domain/matches'
 import { getMatchView } from '@/domain/matchView'
@@ -27,6 +28,35 @@ async function setup(count = 0) {
   }
   return { match, made }
 }
+
+it('asks for a reason after a withdrawal or a no, and stops asking once answered or skipped', async () => {
+  const { match, made } = await setup()
+  const [leaving, notGoing] = made
+  const viewFor = (memberId: string) => getMatchView(testDb, { matchId: match.id, memberId, now })
+
+  const joined = await signup(testDb, { memberId: leaving.id, matchId: match.id, now })
+  if (!joined.ok) throw new Error(joined.code)
+  expect((await viewFor(leaving.id)).reasonPrompt).toBeNull()
+
+  expect(await withdraw(testDb, { entryId: joined.value.id, actorMemberId: leaving.id, now })).toMatchObject({
+    ok: true, value: { withdrawReasonPending: true },
+  })
+  expect((await viewFor(leaving.id)).reasonPrompt).toEqual({ entryId: joined.value.id, mode: 'withdraw' })
+
+  expect(await updateWithdrawReason(testDb, {
+    entryId: joined.value.id, actorMemberId: leaving.id, now, reason: 'sick',
+  })).toMatchObject({ ok: true, value: { withdrawReason: 'sick', withdrawReasonPending: false } })
+  expect((await viewFor(leaving.id)).reasonPrompt).toBeNull()
+
+  expect(await decline(testDb, { memberId: notGoing.id, matchId: match.id, now })).toMatchObject({
+    ok: true, value: { withdrawReasonPending: true },
+  })
+  expect((await viewFor(notGoing.id)).reasonPrompt).toMatchObject({ mode: 'decline' })
+
+  expect(await updateDeclineReason(testDb, { memberId: notGoing.id, matchId: match.id, now, reason: null }))
+    .toMatchObject({ ok: true, value: { withdrawReason: null, withdrawReasonPending: false } })
+  expect((await viewFor(notGoing.id)).reasonPrompt).toBeNull()
+})
 
 it('signs up while open and rejects duplicates', async () => {
   const { match, made } = await setup()

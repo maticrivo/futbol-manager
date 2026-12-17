@@ -3,6 +3,7 @@
     "appName": "Fútbol Martes",
     "cancel": "Cancelar",
     "skip": "Omitir",
+    "save": "Guardar",
     "loading": "Cargando…",
     "refreshing": "Actualizando…"
   },
@@ -100,6 +101,7 @@
     "guestOf": "(Invitación de <bidi>{host}</bidi>)",
     "signup": "Anotarme",
     "withdraw": "Cancelar mi inscripción",
+    "withdrawReasonTitle": "¿Por qué no venís?",
     "withdrawReason": "Motivo",
     "withdrawReasonPlaceholder": "Seleccionar motivo (opcional)",
     "withdrawReasons": {

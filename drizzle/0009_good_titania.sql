@@ -1,0 +1,1 @@
+ALTER TABLE "entries" ADD COLUMN "withdraw_reason_pending" boolean DEFAULT false NOT NULL;

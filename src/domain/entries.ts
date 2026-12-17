@@ -87,7 +87,10 @@ export async function signup(
     if (existing) {
       // Rejoining lists the member by when they last joined, not their first attempt.
       await tx.update(entries)
-        .set({ status: 'confirmed', offeredAt: null, offerExpiresAt: null, createdAt: now, updatedAt: now })
+        .set({
+          status: 'confirmed', offeredAt: null, offerExpiresAt: null, createdAt: now, updatedAt: now,
+          withdrawReason: null, withdrawReasonPending: false,
+        })
         .where(eq(entries.id, existing.id))
       return ok(await readEntry(tx, existing.id))
     }
@@ -113,7 +116,7 @@ export async function withdraw(
     if (entry.status !== 'confirmed') return err('NOT_WITHDRAWABLE')
     if (isLocked(match, now)) return err('LOCKED')
 
-    const update = { status: 'withdrawn', withdrawReason: null, updatedAt: now } as const
+    const update = { status: 'withdrawn', withdrawReason: null, withdrawReasonPending: true, updatedAt: now } as const
     await tx.update(entries).set(update).where(eq(entries.id, entryId))
     const { offerNext } = await import('./queue')
     await offerNext(db, match.id, now, tx)
@@ -132,7 +135,7 @@ export async function updateWithdrawReason(
     if (entry.memberId !== actorMemberId) return err('NOT_OWNER')
     if (entry.status !== 'withdrawn') return err('NOT_WITHDRAWN')
 
-    const update = { withdrawReason: reason, updatedAt: now } as const
+    const update = { withdrawReason: reason, withdrawReasonPending: false, updatedAt: now } as const
     await tx.update(entries).set(update).where(eq(entries.id, entryId))
     return ok(await readEntry(tx, entryId))
   })
@@ -156,7 +159,10 @@ export async function decline(
       .where(and(eq(entries.matchId, match.id), eq(entries.memberId, memberId))).for('update')
     if (existing?.status === 'declined') return ok(existing)
 
-    const declined = { status: 'declined', offeredAt: null, offerExpiresAt: null, updatedAt: now } as const
+    const declined = {
+      status: 'declined', withdrawReason: null, withdrawReasonPending: true,
+      offeredAt: null, offerExpiresAt: null, updatedAt: now,
+    } as const
     if (!existing) {
       const [inserted] = await tx.insert(entries)
         .values({ matchId, memberId, kind: 'member', ...declined, createdAt: now })
@@ -173,22 +179,19 @@ export async function decline(
   })
 }
 
+// The reason is metadata on an answer already given, so it can still be recorded
+// after the roster locks (the prompt may have waited in an open tab).
 export async function updateDeclineReason(
   db: Db,
   { memberId, matchId, now, reason }: { memberId: string; matchId: number; now: Date; reason: string | null },
-): Promise<Result<Entry, 'NOT_FOUND' | 'NOT_DECLINED' | AnswerClosed>> {
+): Promise<Result<Entry, 'NOT_FOUND' | 'NOT_DECLINED'>> {
   return db.transaction(async tx => {
-    const match = await lockMatch(tx, matchId)
-    if (match?.status === 'cancelled') return err('MATCH_CANCELLED')
-    if (!match || isLocked(match, now)) return err('MATCH_LOCKED')
-    if (now < match.signupOpensAt) return err('NOT_OPEN')
-
     const [entry] = await tx.select().from(entries)
-      .where(and(eq(entries.matchId, match.id), eq(entries.memberId, memberId))).for('update')
+      .where(and(eq(entries.matchId, matchId), eq(entries.memberId, memberId))).for('update')
     if (!entry) return err('NOT_FOUND')
     if (entry.status !== 'declined') return err('NOT_DECLINED')
 
-    const update = { withdrawReason: reason, updatedAt: now } as const
+    const update = { withdrawReason: reason, withdrawReasonPending: false, updatedAt: now } as const
     await tx.update(entries).set(update).where(eq(entries.id, entry.id))
     return ok(await readEntry(tx, entry.id))
   })
@@ -211,7 +214,7 @@ export async function clearDecline(
     if (responseOf(existing.status) === 'going') return err('NOT_DECLINED')
     if (existing.status !== 'declined') return ok(existing)
 
-    await tx.update(entries).set({ status: 'withdrawn', updatedAt: now }).where(eq(entries.id, existing.id))
+    await tx.update(entries).set({ status: 'withdrawn', withdrawReasonPending: false, updatedAt: now }).where(eq(entries.id, existing.id))
     return ok(await readEntry(tx, existing.id))
   })
 }

@@ -97,6 +97,8 @@ export const entries = pgTable('entries', {
   status: entryStatusEnum('status').default('confirmed').notNull(),
   attended: boolean('attended'),
   withdrawReason: text('withdraw_reason'),
+  // Set when the member withdraws or answers "no"; cleared once they give or skip a reason.
+  withdrawReasonPending: boolean('withdraw_reason_pending').default(false).notNull(),
   offeredAt: timestamp('offered_at', { withTimezone: true, precision: 3, mode: 'date' }),
   offerExpiresAt: timestamp('offer_expires_at', { withTimezone: true, precision: 3, mode: 'date' }),
   createdAt: createdAt(),
