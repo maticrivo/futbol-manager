@@ -264,6 +264,8 @@
       "creating": "Creating…",
       "totalMembers": "Total members",
       "activeMembers": "Active members",
+      "disabledMembers": "Disabled members",
+      "pendingMembers": "Pending members",
       "outstandingBalance": "Outstanding balance",
       "pot": "This month’s pot"
     },

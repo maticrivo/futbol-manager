@@ -264,6 +264,8 @@
       "creating": "יוצר…",
       "totalMembers": "סך החברים",
       "activeMembers": "חברים פעילים",
+      "disabledMembers": "חברים מושבתים",
+      "pendingMembers": "חברים ממתינים לאישור",
       "outstandingBalance": "יתרה לתשלום",
       "pot": "קופת החודש"
     },

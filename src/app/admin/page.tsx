@@ -29,6 +29,8 @@ export default async function AdminDashboard() {
   ])
 
   const activeCount = members.filter((m) => m.status === 'active').length
+  const disabledCount = members.filter((m) => m.status === 'disabled').length
+  const pendingCount = members.filter((m) => m.status === 'pending').length
   const bidi = (chunks: ReactNode) => <bdi>{chunks}</bdi>
 
   return (
@@ -84,6 +86,16 @@ export default async function AdminDashboard() {
           label={t('dashboard.activeMembers')}
           value={activeCount}
           icon="check"
+        />
+        <Stat
+          label={t('dashboard.disabledMembers')}
+          value={disabledCount}
+          icon="x"
+        />
+        <Stat
+          label={t('dashboard.pendingMembers')}
+          value={pendingCount}
+          icon="clock"
         />
         <Stat
           label={t('dashboard.outstandingBalance')}

@@ -264,6 +264,8 @@
       "creating": "Creando…",
       "totalMembers": "Miembros totales",
       "activeMembers": "Miembros activos",
+      "disabledMembers": "Miembros desactivados",
+      "pendingMembers": "Miembros pendientes",
       "outstandingBalance": "Saldo pendiente",
       "pot": "Fondo de este mes"
     },
