@@ -120,6 +120,21 @@ describe('member listing and status', () => {
     })
   })
 
+  it('ignores a reason for active and pending statuses', async () => {
+    const admin = (await createMember(testDb, { name: 'Admin', email: 'admin@example.com', role: 'admin' })).member
+    const target = (await createMember(testDb, { name: 'Player', email: 'player@example.com' })).member
+    const pending = (await createMember(testDb, { name: 'Pending', email: 'pending@example.com', status: 'pending' })).member
+
+    expect(await setMemberStatus(testDb, admin.id, target.id, 'active', 'ignored')).toEqual({
+      ok: true,
+      value: expect.objectContaining({ status: 'active', disabledReason: null }),
+    })
+    expect(await setMemberStatus(testDb, admin.id, pending.id, 'active', 'ignored')).toEqual({
+      ok: true,
+      value: expect.objectContaining({ status: 'active', disabledReason: null }),
+    })
+  })
+
   it('rejects a disable reason longer than 255 code points', async () => {
     const admin = (await createMember(testDb, { name: 'Admin', email: 'admin@example.com', role: 'admin' })).member
     const target = (await createMember(testDb, { name: 'Player', email: 'player@example.com' })).member
