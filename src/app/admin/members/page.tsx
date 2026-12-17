@@ -11,7 +11,6 @@ import { requireAdmin } from '@/lib/auth'
 import { TZ } from '@/lib/time'
 import { Card } from '@/components/ui/Card'
 import { Badge } from '@/components/ui/Badge'
-import { Button } from '@/components/ui/Button'
 
 export default async function AdminMembers() {
   const admin = await requireAdmin()
@@ -89,11 +88,12 @@ export default async function AdminMembers() {
               />
               {member.status === 'active' && (
                 <div>
-                  <Button asChild variant="outline" size="sm">
-                    <Link href={`/admin/members/${member.id}/guest-entries`}>
-                      {t('members.guestEntries.link')}
-                    </Link>
-                  </Button>
+                  <Link
+                    href={`/admin/members/${member.id}/guest-entries`}
+                    className="inline-flex items-center cursor-pointer border font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus h-9 px-3 text-xs rounded-[var(--radius-sm)] hover:bg-current/5"
+                  >
+                    {t('members.guestEntries.link')}
+                  </Link>
                 </div>
               )}
               {member.status === 'pending' && (

@@ -350,21 +350,21 @@
       "chooseTarget": "Choose a member…",
       "link": "Link account",
       "linking": "Linking…",
-      "linked": "Account linked."
-    },
-    "guestEntries": {
-      "link": "Guest entries",
-      "back": "Back to members",
-      "title": "Convert guest entries",
-      "forMember": "For {name}",
-      "empty": "No guest entries to convert.",
-      "guest": "Guest",
-      "host": "Host",
-      "match": "Match",
-      "paid": "Paid as guest",
-      "convert": "Convert to member",
-      "converting": "Converting…",
-      "hint": "Selected guest entries become this member's entries. Played or locked matches are added to their monthly bill; guest payments become paid credit."
+      "linked": "Account linked.",
+      "guestEntries": {
+        "link": "Guest entries",
+        "back": "Back to members",
+        "title": "Convert guest entries",
+        "forMember": "For {name}",
+        "empty": "No guest entries to convert.",
+        "guest": "Guest",
+        "host": "Host",
+        "match": "Match",
+        "paid": "Paid as guest",
+        "convert": "Convert to member",
+        "converting": "Converting…",
+        "hint": "Selected guest entries become this member's entries. Played or locked matches are added to their monthly bill; guest payments become paid credit."
+      }
     },
     "settings": {
       "title": "Settings",
