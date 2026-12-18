@@ -27,14 +27,25 @@ export default async function AdminMembers() {
     .filter((member) => member.status === 'active')
     .map((member) => ({ id: member.id, name: member.name }))
 
+  const groups = [
+    { status: 'pending' as const, label: t('members.statusPending') },
+    { status: 'active' as const, label: t('members.statusActive') },
+    { status: 'disabled' as const, label: t('members.statusDisabled') },
+  ].map((group) => ({
+    ...group,
+    members: members.filter((member) => member.status === group.status),
+  }))
+
   return (
     <div className="space-y-6">
       <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-ink">{t('members.title')}</h1>
 
       <AddMemberByEmailForm />
 
-      <section className="space-y-4">
-        {members.map((member) => (
+      {groups.map((group) => group.members.length > 0 && (
+        <section key={group.status} className="space-y-4">
+          <h2 className="text-lg font-semibold text-ink">{group.label}</h2>
+          {group.members.map((member) => (
           <Card key={member.id} variant="default" padding="md" className="space-y-3">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
               <div className="space-y-1">
@@ -120,8 +131,9 @@ export default async function AdminMembers() {
               </details>
             </div>
           </Card>
-        ))}
-      </section>
+          ))}
+        </section>
+      ))}
     </div>
   )
 }
