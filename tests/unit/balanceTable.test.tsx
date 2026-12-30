@@ -38,3 +38,9 @@ it('shows a waive control for a charged row and a restore control for a waived r
   expect(html).toContain('name="reason"')
   expect(html).toContain('name="chargeId"')
 })
+
+it('records the Mark paid button as a paybox payment', () => {
+  const html = renderToStaticMarkup(<BalanceTable rows={[row([])]} />)
+  expect(html).toContain('name="method" value="paybox"')
+  expect(html).not.toContain('name="method" value="cash"')
+})

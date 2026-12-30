@@ -114,7 +114,7 @@ function MemberCard({ row }: { row: BalanceRow }) {
           <form action={markAction}>
             <input type="hidden" name="memberId" value={row.id} />
             <input type="hidden" name="amountShekels" value={(row.balanceAgorot / 100).toFixed(2)} />
-            <input type="hidden" name="method" value="cash" />
+            <input type="hidden" name="method" value="paybox" />
             <SubmitButton label={t('admin.money.markPaid')} pendingLabel={t('admin.money.working')} size="sm" />
           </form>
         )}
