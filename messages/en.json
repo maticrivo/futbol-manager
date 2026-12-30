@@ -191,8 +191,8 @@
   "bill": {
     "title": "Your bill",
     "month": "Billing month: <bidi>{month}</bidi>",
-    "due": "Due this month: <bidi>{amount}</bidi>",
-    "settled": "Nothing due this month.",
+    "due": "Total due: <bidi>{amount}</bidi>",
+    "settled": "Nothing due.",
     "balance": "Outstanding balance: <bidi>{amount}</bidi>",
     "credit": "Credit: <bidi>{amount}</bidi>",
     "charges": "Charges",
@@ -206,7 +206,8 @@
       "cash": "Cash",
       "other": "Other"
     },
-    "includingGuests": "Total including guests: <bidi>{amount}</bidi>"
+    "includingGuests": "Total including guests: <bidi>{amount}</bidi>",
+    "previousBalance": "Previous balance: <bidi>{amount}</bidi>"
   },
   "guests": {
     "title": "Guest payments",

@@ -191,8 +191,8 @@
   "bill": {
     "title": "Mi cuenta",
     "month": "Mes de la cuenta: <bidi>{month}</bidi>",
-    "due": "Pendiente este mes: <bidi>{amount}</bidi>",
-    "settled": "No hay nada que pagar este mes.",
+    "due": "Total a pagar: <bidi>{amount}</bidi>",
+    "settled": "No hay nada pendiente.",
     "balance": "Saldo pendiente: <bidi>{amount}</bidi>",
     "credit": "Saldo a favor: <bidi>{amount}</bidi>",
     "charges": "Cargos",
@@ -206,7 +206,8 @@
       "cash": "Efectivo",
       "other": "Otro"
     },
-    "includingGuests": "Total con invitados: <bidi>{amount}</bidi>"
+    "includingGuests": "Total con invitados: <bidi>{amount}</bidi>",
+    "previousBalance": "Saldo de meses anteriores: <bidi>{amount}</bidi>"
   },
   "guests": {
     "title": "Pagos de invitados",

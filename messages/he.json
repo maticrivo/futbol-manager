@@ -191,8 +191,8 @@
   "bill": {
     "title": "החשבון שלי",
     "month": "חודש חיוב: <bidi>{month}</bidi>",
-    "due": "לתשלום החודש: <bidi>{amount}</bidi>",
-    "settled": "אין תשלום לחודש הזה.",
+    "due": "סה״כ לתשלום: <bidi>{amount}</bidi>",
+    "settled": "אין יתרה לתשלום.",
     "balance": "יתרה לתשלום: <bidi>{amount}</bidi>",
     "credit": "זיכוי: <bidi>{amount}</bidi>",
     "charges": "חיובים",
@@ -206,7 +206,8 @@
       "cash": "מזומן",
       "other": "אחר"
     },
-    "includingGuests": "סה״כ כולל אורחים: <bidi>{amount}</bidi>"
+    "includingGuests": "סה״כ כולל אורחים: <bidi>{amount}</bidi>",
+    "previousBalance": "יתרה מחודשים קודמים: <bidi>{amount}</bidi>"
   },
   "guests": {
     "title": "תשלומי אורחים",

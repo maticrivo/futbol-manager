@@ -1,4 +1,5 @@
 import { eq } from 'drizzle-orm'
+import { DateTime } from 'luxon'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { charges, entries, matches } from '@/db/schema'
@@ -7,7 +8,7 @@ import { createMember } from '@/domain/members'
 import { recordGuestPayment, recordPayment } from '@/domain/billing'
 import { updateSettings } from '@/domain/settings'
 import { requireMember } from '@/lib/auth'
-import { billingMonthOf, formatMoney } from '@/lib/time'
+import { billingMonthOf, formatMoney, TZ } from '@/lib/time'
 import { testDb, resetDb } from '../db'
 
 vi.mock('next-intl/server', () => {
@@ -183,4 +184,35 @@ it('excludes paid guests and cancelled matches from the including-guests total',
 
   expect(html).toContain(`includingGuests:${formatMoney(3500, 'en')}`)
   expect(html).not.toContain(formatMoney(3500 + paidMatch.costAgorot, 'en'))
+})
+
+it('shows previous balance breakdown, carries it into total due, Paybox and including guests', async () => {
+  const member = await signInMember()
+  await configurePaybox()
+  const nowJerusalem = DateTime.fromJSDate(new Date(), { zone: TZ })
+  const prevMonth = nowJerusalem.minus({ months: 1 }).toFormat('yyyy-MM')
+  const curMonth = billingMonthOf(new Date())
+  const prevMatch = await createMatchForDate(testDb, `${prevMonth}-15`)
+  await testDb.insert(charges).values({
+    matchId: prevMatch.id, memberId: member.id, billingMonth: prevMonth, amountAgorot: 4000,
+  })
+  const guestMatch = await createMatchForDate(testDb, `${curMonth}-16`)
+  await testDb.insert(entries).values({
+    matchId: guestMatch.id, kind: 'guest', guestName: 'Unpaid Guest', hostMemberId: member.id, status: 'confirmed',
+  })
+
+  const html = renderToStaticMarkup(await BillPage())
+
+  expect(html).toContain('previousBalance')
+  expect(html).toContain(prevMonth)
+  expect(html).toContain(formatMoney(4000, 'en'))
+  expect(html).toContain(`due:${formatMoney(4000, 'en')}`)
+  expect(html).toContain(`includingGuests:${formatMoney(4000 + guestMatch.costAgorot, 'en')}`)
+  expect(html).toContain('href="https://link.payboxapp.com/group"')
+})
+
+it('hides the previous balance section when there is none', async () => {
+  await signInMember()
+  const html = renderToStaticMarkup(await BillPage())
+  expect(html).not.toContain('previousBalance')
 })
