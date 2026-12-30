@@ -420,6 +420,8 @@ export async function cancelMatchAction(_prev: ActionResult | null, formData: Fo
   if (!result.ok) return { ok: false, code: result.code }
 
   revalidateMatch(matchId)
+  revalidatePath('/admin/money')
+  revalidatePath('/bill')
   return { ok: true }
 }
 

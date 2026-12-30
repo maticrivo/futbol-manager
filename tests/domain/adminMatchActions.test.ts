@@ -246,6 +246,8 @@ it('cancelMatchAction cancels with a reason', async () => {
   form.set('reason', 'weather')
   expect(await cancelMatchAction(null, form)).toEqual({ ok: true })
   expect(await getMatch(testDb, match.id)).toMatchObject({ status: 'cancelled' })
+  expect(revalidatePath).toHaveBeenCalledWith('/admin/money')
+  expect(revalidatePath).toHaveBeenCalledWith('/bill')
 })
 
 it('cancelMatchAction on a played match returns MATCH_FINISHED', async () => {
