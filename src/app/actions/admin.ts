@@ -614,6 +614,8 @@ export async function recordGuestPaymentAction(_prev: ActionResult | null, formD
   if (!result.ok) return { ok: false, code: result.code }
 
   revalidateMatch(matchId)
+  revalidatePath('/admin/money')
+  revalidatePath('/bill')
   return { ok: true }
 }
 
@@ -637,6 +639,8 @@ export async function refundGuestPaymentAction(_prev: ActionResult | null, formD
   if (!result.ok) return { ok: false, code: result.code }
 
   revalidateMatch(matchId)
+  revalidatePath('/admin/money')
+  revalidatePath('/bill')
   return { ok: true }
 }
 

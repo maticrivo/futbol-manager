@@ -220,11 +220,16 @@ it('recordGuestPaymentAction then refundGuestPaymentAction', async () => {
 
   const [payment] = await testDb.select().from(guestPayments).where(eq(guestPayments.entryId, guest.id))
   expect(payment).toMatchObject({ kind: 'payment', amountAgorot: 3550 })
+  expect(revalidatePath).toHaveBeenCalledWith('/admin/money')
+  expect(revalidatePath).toHaveBeenCalledWith('/bill')
 
+  vi.mocked(revalidatePath).mockClear()
   const refund = new FormData()
   refund.set('matchId', String(match.id))
   refund.set('guestPaymentId', String(payment.id))
   expect(await refundGuestPaymentAction(null, refund)).toEqual({ ok: true })
+  expect(revalidatePath).toHaveBeenCalledWith('/admin/money')
+  expect(revalidatePath).toHaveBeenCalledWith('/bill')
 
   const rows = await testDb.select().from(guestPayments).where(eq(guestPayments.entryId, guest.id))
   expect(rows).toHaveLength(2)
