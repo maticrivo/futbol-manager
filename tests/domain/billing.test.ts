@@ -2,7 +2,7 @@ import { eq } from 'drizzle-orm'
 import { beforeEach, expect, it } from 'vitest'
 import { auditLog, charges, entries, guestPayments, matches, users, paymentAllocations, payments, settings } from '@/db/schema'
 import {
-  cancelMatch, listMonthlyGuestEntries, memberBalance, memberBill, monthSummary, recordGuestPayment, recordPayment, refundGuestPayment, setMonthlyExpense,
+  cancelMatch, listMonthlyGuestEntries, listPreviousMonthBalances, memberBalance, memberBill, monthSummary, recordGuestPayment, recordPayment, refundGuestPayment, setMonthlyExpense,
 } from '@/domain/billing'
 import { lockMatch } from '@/domain/lock'
 import { createMatchForDate } from '@/domain/matches'
@@ -444,4 +444,38 @@ it('filters monthly guest entries by host member', async () => {
   expect((await listMonthlyGuestEntries(testDb, '2027-03', { hostMemberId: ana.id }))
     .map(row => row.guestName)).toEqual(['Ana Guest'])
   expect(await listMonthlyGuestEntries(testDb, '2027-03', { hostMemberId: 'missing' })).toEqual([])
+})
+
+it('lists previous months with remaining unpaid balances and omits settled or waived months', async () => {
+  const { adminId, memberId } = await setupMember()
+  await addCharge(memberId, '2026-10', 2500, '10')
+  await testDb.update(charges).set({ status: 'waived' }).where(eq(charges.billingMonth, '2026-10'))
+  await addCharge(memberId, '2026-11', 3500, '12')
+  await addCharge(memberId, '2026-12', 5000, '12')
+  await addCharge(memberId, '2027-01', 3000, '05')
+
+  await recordPayment(testDb, { actorId: adminId, memberId, amountAgorot: 4000, paidAt: now, method: 'cash' })
+
+  expect(await listPreviousMonthBalances(testDb, memberId, '2027-01')).toEqual([
+    { billingMonth: '2026-12', amountAgorot: 4500 },
+  ])
+})
+
+it('orders multiple previous balances oldest first and excludes the current month', async () => {
+  const { memberId } = await setupMember()
+  await addCharge(memberId, '2026-10', 2000, '10')
+  await addCharge(memberId, '2026-11', 3000, '10')
+  await addCharge(memberId, '2026-12', 4000, '10')
+  await addCharge(memberId, '2026-09', 5000, '10')
+  await testDb.update(charges).set({ status: 'waived' }).where(eq(charges.billingMonth, '2026-09'))
+
+  expect(await listPreviousMonthBalances(testDb, memberId, '2027-01')).toEqual([
+    { billingMonth: '2026-10', amountAgorot: 2000 },
+    { billingMonth: '2026-11', amountAgorot: 3000 },
+    { billingMonth: '2026-12', amountAgorot: 4000 },
+  ])
+  expect(await listPreviousMonthBalances(testDb, memberId, '2026-12')).toEqual([
+    { billingMonth: '2026-10', amountAgorot: 2000 },
+    { billingMonth: '2026-11', amountAgorot: 3000 },
+  ])
 })

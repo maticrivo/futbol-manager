@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, ne, sum } from 'drizzle-orm'
+import { and, asc, eq, inArray, lt, ne, sum } from 'drizzle-orm'
 import { alias } from 'drizzle-orm/pg-core'
 import type { Db, Executor, Tx } from '@/db'
 import { charges, entries, expenses, guestPayments, matches, users, paymentAllocations, payments } from '@/db/schema'
@@ -61,6 +61,40 @@ export async function memberBill(db: Db, memberId: string, month: string): Promi
       - allocations.reduce((total, allocation) => total + allocation.amountAgorot, 0)
     return { charges: billCharges, allocations, dueAgorot }
   }, { isolationLevel: 'repeatable read', accessMode: 'read only' })
+}
+
+export type PreviousMonthBalance = {
+  billingMonth: string
+  amountAgorot: number
+}
+
+export async function listPreviousMonthBalances(
+  db: Db, memberId: string, beforeMonth: string,
+): Promise<PreviousMonthBalance[]> {
+  const charged = await db.select({
+    billingMonth: charges.billingMonth,
+    total: sum(charges.amountAgorot),
+  }).from(charges).where(and(
+    eq(charges.memberId, memberId),
+    eq(charges.status, 'charged'),
+    lt(charges.billingMonth, beforeMonth),
+  )).groupBy(charges.billingMonth).orderBy(asc(charges.billingMonth))
+  const allocated = await db.select({
+    billingMonth: paymentAllocations.billingMonth,
+    total: sum(paymentAllocations.amountAgorot),
+  }).from(paymentAllocations)
+    .innerJoin(payments, eq(payments.id, paymentAllocations.paymentId))
+    .where(and(
+      eq(payments.memberId, memberId),
+      lt(paymentAllocations.billingMonth, beforeMonth),
+    )).groupBy(paymentAllocations.billingMonth)
+  const allocatedByMonth = new Map(
+    allocated.map(row => [row.billingMonth, Number(row.total ?? 0)]),
+  )
+  return charged.map(row => ({
+    billingMonth: row.billingMonth,
+    amountAgorot: Number(row.total ?? 0) - (allocatedByMonth.get(row.billingMonth) ?? 0),
+  })).filter(row => row.amountAgorot > 0)
 }
 
 type PaymentInput = {
