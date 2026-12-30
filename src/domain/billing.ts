@@ -246,6 +246,80 @@ export async function listGuestPayments(db: Db, matchId: number): Promise<MatchG
   return rows.map(({ payment, guestName, hostMemberId, hostName }) => ({ ...payment, guestName, hostMemberId, hostName }))
 }
 
+export type MonthlyGuestEntry = {
+  entryId: number
+  guestName: string
+  hostMemberId: string
+  hostName: string
+  matchId: number
+  matchDate: string
+  kickoffAt: Date
+  status: 'paid' | 'refunded' | 'unpaid'
+  paidAgorot: number | null
+  refundedAgorot: number | null
+}
+
+export async function listMonthlyGuestEntries(
+  db: Db, month: string, options?: { hostMemberId?: string },
+): Promise<MonthlyGuestEntry[]> {
+  const hosts = alias(users, 'hosts')
+  const rows = await db.select({
+    entryId: entries.id,
+    guestName: entries.guestName,
+    hostMemberId: entries.hostMemberId,
+    matchId: entries.matchId,
+    matchDate: matches.matchDate,
+    kickoffAt: matches.kickoffAt,
+    hostName: hosts.name,
+    hostNickname: hosts.nickname,
+  }).from(entries)
+    .innerJoin(matches, eq(matches.id, entries.matchId))
+    .leftJoin(hosts, eq(hosts.id, entries.hostMemberId))
+    .where(and(
+      eq(entries.kind, 'guest'),
+      eq(entries.status, 'confirmed'),
+      options?.hostMemberId === undefined ? undefined : eq(entries.hostMemberId, options.hostMemberId),
+    ))
+  const inMonth = rows.filter(row => billingMonthOf(row.kickoffAt) === month)
+  if (inMonth.length === 0) return []
+
+  const money = await db.select().from(guestPayments)
+    .where(inArray(guestPayments.entryId, inMonth.map(row => row.entryId)))
+  const paymentsByEntry = new Map<number, GuestPayment[]>()
+  for (const payment of money) {
+    const list = paymentsByEntry.get(payment.entryId) ?? []
+    list.push(payment)
+    paymentsByEntry.set(payment.entryId, list)
+  }
+  const refundedIds = new Set(money
+    .filter(row => row.kind === 'refund' && row.refundOfId !== null)
+    .map(row => row.refundOfId))
+  return inMonth.map((row) => {
+    const payments = paymentsByEntry.get(row.entryId) ?? []
+    const active = payments.filter(payment => payment.kind === 'payment' && !refundedIds.has(payment.id))
+    const status: MonthlyGuestEntry['status'] = active.length > 0 ? 'paid' : payments.length > 0 ? 'refunded' : 'unpaid'
+    const refundedAgorot = status === 'refunded'
+      ? payments.filter(payment => payment.kind === 'refund')
+        .reduce((total, payment) => total + Math.abs(payment.amountAgorot), 0)
+      : null
+    return {
+      entryId: row.entryId,
+      guestName: row.guestName ?? '',
+      hostMemberId: row.hostMemberId ?? '',
+      hostName: row.hostNickname?.trim() || row.hostName || '',
+      matchId: row.matchId,
+      matchDate: row.matchDate,
+      kickoffAt: row.kickoffAt,
+      status,
+      paidAgorot: status === 'paid' ? active.reduce((total, payment) => total + payment.amountAgorot, 0) : null,
+      refundedAgorot,
+    }
+  }).sort((a, b) =>
+    a.kickoffAt.getTime() - b.kickoffAt.getTime()
+    || a.guestName.localeCompare(b.guestName)
+    || a.entryId - b.entryId)
+}
+
 export type ConvertibleGuestEntry = {
   entryId: number
   matchId: number

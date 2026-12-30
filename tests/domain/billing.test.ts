@@ -2,7 +2,7 @@ import { eq } from 'drizzle-orm'
 import { beforeEach, expect, it } from 'vitest'
 import { auditLog, charges, entries, guestPayments, matches, users, paymentAllocations, payments, settings } from '@/db/schema'
 import {
-  cancelMatch, memberBalance, memberBill, monthSummary, recordGuestPayment, recordPayment, refundGuestPayment, setMonthlyExpense,
+  cancelMatch, listMonthlyGuestEntries, memberBalance, memberBill, monthSummary, recordGuestPayment, recordPayment, refundGuestPayment, setMonthlyExpense,
 } from '@/domain/billing'
 import { lockMatch } from '@/domain/lock'
 import { createMatchForDate } from '@/domain/matches'
@@ -377,4 +377,69 @@ it('leaves a declined answer untouched and uncharged when a scheduled match is c
     .toMatchObject({ ok: true, value: { status: 'cancelled' } })
   expect((await testDb.select().from(entries)).map(row => row.status)).toEqual(['declined'])
   expect(await testDb.select().from(charges)).toEqual([])
+})
+
+it('lists confirmed guest entries for a month with host name and payment state', async () => {
+  const { adminId } = await setupMember()
+  const [host] = await testDb.insert(users).values([{ name: 'Host Name', nickname: 'Host Nick' }]).returning()
+  const march = await createMatchForDate(testDb, '2027-03-16')
+  const april = await createMatchForDate(testDb, '2027-04-06')
+  const inserted = await testDb.insert(entries).values([
+    { matchId: march.id, kind: 'guest', guestName: 'Unpaid', hostMemberId: host.id, status: 'confirmed' },
+    { matchId: march.id, kind: 'guest', guestName: 'Paid', hostMemberId: host.id, status: 'confirmed' },
+    { matchId: march.id, kind: 'guest', guestName: 'Refunded', hostMemberId: host.id, status: 'confirmed' },
+    { matchId: march.id, kind: 'guest', guestName: 'Queued', hostMemberId: host.id, status: 'queued' },
+    { matchId: march.id, kind: 'guest', guestName: 'Removed', hostMemberId: host.id, status: 'removed' },
+    { matchId: april.id, kind: 'guest', guestName: 'April', hostMemberId: host.id, status: 'confirmed' },
+  ]).returning()
+  const unpaid = inserted[0]
+  const paid = inserted[1]
+  const refunded = inserted[2]
+  await recordGuestPayment(testDb, { actorId: adminId, entryId: paid.id, amountAgorot: 3500, paidAt: now })
+  const refundedPayment = valueOf(await recordGuestPayment(testDb, {
+    actorId: adminId, entryId: refunded.id, amountAgorot: 4000, paidAt: now,
+  }))
+  expect((await refundGuestPayment(testDb, { actorId: adminId, guestPaymentId: refundedPayment.id, now })).ok).toBe(true)
+
+  const rows = await listMonthlyGuestEntries(testDb, '2027-03')
+
+  expect(rows.map(row => ({
+    guestName: row.guestName, hostName: row.hostName, status: row.status,
+    paidAgorot: row.paidAgorot, refundedAgorot: row.refundedAgorot,
+  }))).toEqual([
+    { guestName: 'Paid', hostName: 'Host Nick', status: 'paid', paidAgorot: 3500, refundedAgorot: null },
+    { guestName: 'Refunded', hostName: 'Host Nick', status: 'refunded', paidAgorot: null, refundedAgorot: 4000 },
+    { guestName: 'Unpaid', hostName: 'Host Nick', status: 'unpaid', paidAgorot: null, refundedAgorot: null },
+  ])
+  expect(rows.map(row => row.entryId)).toEqual([paid.id, refunded.id, unpaid.id])
+})
+
+it('attributes payments to the match billing month regardless of paidAt', async () => {
+  const { adminId } = await setupMember()
+  const [host] = await testDb.insert(users).values([{ name: 'Host Name' }]).returning()
+  const march = await createMatchForDate(testDb, '2027-03-30')
+  const [guest] = await testDb.insert(entries).values({
+    matchId: march.id, kind: 'guest', guestName: 'Late Pay', hostMemberId: host.id, status: 'confirmed',
+  }).returning()
+  await recordGuestPayment(testDb, {
+    actorId: adminId, entryId: guest.id, amountAgorot: 2500, paidAt: new Date('2027-04-01T10:00:00Z'),
+  })
+
+  const marchRows = await listMonthlyGuestEntries(testDb, '2027-03')
+  expect(marchRows).toMatchObject([{ guestName: 'Late Pay', status: 'paid', paidAgorot: 2500 }])
+  expect(await listMonthlyGuestEntries(testDb, '2027-04')).toEqual([])
+})
+
+it('filters monthly guest entries by host member', async () => {
+  await setupMember()
+  const [ana, ben] = await testDb.insert(users).values([{ name: 'Ana' }, { name: 'Ben' }]).returning()
+  const match = await createMatchForDate(testDb, '2027-03-16')
+  await testDb.insert(entries).values([
+    { matchId: match.id, kind: 'guest', guestName: 'Ana Guest', hostMemberId: ana.id, status: 'confirmed' },
+    { matchId: match.id, kind: 'guest', guestName: 'Ben Guest', hostMemberId: ben.id, status: 'confirmed' },
+  ])
+
+  expect((await listMonthlyGuestEntries(testDb, '2027-03', { hostMemberId: ana.id }))
+    .map(row => row.guestName)).toEqual(['Ana Guest'])
+  expect(await listMonthlyGuestEntries(testDb, '2027-03', { hostMemberId: 'missing' })).toEqual([])
 })
