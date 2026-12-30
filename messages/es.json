@@ -207,6 +207,17 @@
       "other": "Otro"
     }
   },
+  "guests": {
+    "title": "Pagos de invitados",
+    "mineTitle": "Invitados que invitaste",
+    "host": "Invitado por",
+    "match": "Partido",
+    "paid": "Pagado",
+    "refunded": "Reembolsado",
+    "notPaid": "No pagado",
+    "empty": "No hay invitados este mes.",
+    "total": "Total de invitados"
+  },
   "notifications": {
     "title": "Configuración de notificaciones",
     "description": "Elegí qué recordatorios querés recibir.",

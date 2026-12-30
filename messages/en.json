@@ -207,6 +207,17 @@
       "other": "Other"
     }
   },
+  "guests": {
+    "title": "Guest payments",
+    "mineTitle": "Guests you invited",
+    "host": "Invited by",
+    "match": "Match",
+    "paid": "Paid",
+    "refunded": "Refunded",
+    "notPaid": "Not paid",
+    "empty": "No guests this month.",
+    "total": "Guest total"
+  },
   "notifications": {
     "title": "Notification settings",
     "description": "Choose which reminders you want to receive.",
