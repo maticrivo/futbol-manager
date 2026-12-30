@@ -1,9 +1,9 @@
 import { beforeEach, expect, it, vi } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { charges } from '@/db/schema'
+import { charges, entries } from '@/db/schema'
 import { createMatchForDate } from '@/domain/matches'
 import { createMember } from '@/domain/members'
-import { recordPayment } from '@/domain/billing'
+import { recordGuestPayment, recordPayment } from '@/domain/billing'
 import { updateSettings } from '@/domain/settings'
 import { requireMember } from '@/lib/auth'
 import { billingMonthOf } from '@/lib/time'
@@ -19,12 +19,26 @@ vi.mock('@/db', async (importOriginal) => ({
   getDb: () => testDb,
 }))
 vi.mock('@/components/BillTable', () => ({ default: () => null }))
+const guestListState = vi.hoisted(() => ({
+  props: null as {
+    guests: { guestName: string; status: string; paidAgorot: number | null }[]
+    mode: string
+    locale: string
+  } | null,
+}))
+vi.mock('@/components/GuestPaymentsList', () => ({
+  default: (props: typeof guestListState.props) => {
+    guestListState.props = props
+    return null
+  },
+}))
 
 import BillPage from '@/app/bill/page'
 
 beforeEach(async () => {
   await resetDb()
   vi.clearAllMocks()
+  guestListState.props = null
 })
 
 async function signInMember(chargeAgorot?: number) {
@@ -98,4 +112,34 @@ it('hides the Paybox link when the month is exactly settled', async () => {
   const html = renderToStaticMarkup(await BillPage())
 
   expect(html).not.toContain('link.payboxapp.com')
+})
+
+it('shows only the signed-in member’s invited guests', async () => {
+  const member = await signInMember()
+  const other = (await createMember(testDb, { name: 'Other', email: 'other@example.com' })).member
+  const admin = (await createMember(testDb, { name: 'Boss', email: 'boss@example.com', role: 'admin' })).member
+  const match = await createMatchForDate(testDb, `${billingMonthOf(new Date())}-15`)
+  const inserted = await testDb.insert(entries).values([
+    { matchId: match.id, kind: 'guest', guestName: 'My Guest', hostMemberId: member.id, status: 'confirmed' },
+    { matchId: match.id, kind: 'guest', guestName: 'Their Guest', hostMemberId: other.id, status: 'confirmed' },
+  ]).returning()
+  const mine = inserted[0]
+  await recordGuestPayment(testDb, {
+    actorId: admin.id, entryId: mine.id, amountAgorot: 3500, paidAt: new Date(),
+  })
+
+  renderToStaticMarkup(await BillPage())
+
+  expect(guestListState.props).toMatchObject({
+    mode: 'member',
+    locale: 'en',
+    guests: [{ guestName: 'My Guest', status: 'paid', paidAgorot: 3500 }],
+  })
+  expect(guestListState.props?.guests).toHaveLength(1)
+})
+
+it('hides the guests section when the member invited no one', async () => {
+  await signInMember()
+  renderToStaticMarkup(await BillPage())
+  expect(guestListState.props).toBeNull()
 })

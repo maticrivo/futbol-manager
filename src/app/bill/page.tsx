@@ -1,8 +1,9 @@
 import { getTranslations } from 'next-intl/server'
 import type { ReactNode } from 'react'
 import BillTable, { type BillChargeRow, type BillPaymentRow } from '@/components/BillTable'
+import GuestPaymentsList from '@/components/GuestPaymentsList'
 import { getDb } from '@/db'
-import { memberBalance, memberBill } from '@/domain/billing'
+import { listMonthlyGuestEntries, memberBalance, memberBill } from '@/domain/billing'
 import { getSettings } from '@/domain/matches'
 import { requireMember } from '@/lib/auth'
 import { billingMonthOf, formatMoney } from '@/lib/time'
@@ -16,11 +17,12 @@ export default async function BillPage() {
   const db = getDb()
   const now = new Date()
   const month = billingMonthOf(now)
-  const [bill, balance, settings, t] = await Promise.all([
+  const [bill, balance, settings, t, guests] = await Promise.all([
     memberBill(db, member.id, month),
     memberBalance(db, member.id),
     getSettings(db),
     getTranslations('bill'),
+    listMonthlyGuestEntries(db, month, { hostMemberId: member.id }),
   ])
 
   const chargeRows: BillChargeRow[] = bill.charges.map(({ id, matchDate, kickoffAt, amountAgorot, status }) => ({
@@ -68,6 +70,9 @@ export default async function BillPage() {
         )}
       </Card>
       <BillTable charges={chargeRows} payments={paymentRows} moneyLocale={member.locale} />
+      {guests.length > 0 && (
+        <GuestPaymentsList guests={guests} locale={member.locale} mode="member" />
+      )}
     </main>
   )
 }
