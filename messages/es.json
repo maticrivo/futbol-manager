@@ -216,7 +216,9 @@
     "refunded": "Reembolsado",
     "notPaid": "No pagado",
     "empty": "No hay invitados este mes.",
-    "total": "Total de invitados"
+    "total": "Total de invitados",
+    "markPaid": "Marcar como pagado",
+    "markingPaid": "Registrando…"
   },
   "notifications": {
     "title": "Configuración de notificaciones",

@@ -1,6 +1,7 @@
 import { getTranslations } from 'next-intl/server'
 import { Badge } from '@/components/ui/Badge'
 import { Card } from '@/components/ui/Card'
+import GuestMarkPaidForm from '@/components/GuestMarkPaidForm'
 import type { MonthlyGuestEntry } from '@/domain/billing'
 import { formatMatchDate, formatMoney } from '@/lib/time'
 
@@ -41,6 +42,13 @@ export default async function GuestPaymentsList({ guests, locale, mode, totalAgo
                   </Badge>
                 ) : (
                   <Badge variant="warning" size="sm">{t('notPaid')}</Badge>
+                )}
+                {isAdmin && guest.status !== 'paid' && guest.matchStatus !== 'cancelled' && (
+                  <GuestMarkPaidForm
+                    matchId={guest.matchId}
+                    entryId={guest.entryId}
+                    costShekels={(guest.matchCostAgorot / 100).toFixed(2)}
+                  />
                 )}
               </div>
               <div className="flex flex-wrap items-center gap-3 text-xs text-muted">

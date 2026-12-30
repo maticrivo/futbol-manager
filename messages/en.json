@@ -216,7 +216,9 @@
     "refunded": "Refunded",
     "notPaid": "Not paid",
     "empty": "No guests this month.",
-    "total": "Guest total"
+    "total": "Guest total",
+    "markPaid": "Mark paid",
+    "markingPaid": "Recording…"
   },
   "notifications": {
     "title": "Notification settings",

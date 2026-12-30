@@ -216,7 +216,9 @@
     "refunded": "הוחזר",
     "notPaid": "לא שולם",
     "empty": "אין אורחים החודש.",
-    "total": "סך תשלומי אורחים"
+    "total": "סך תשלומי אורחים",
+    "markPaid": "סמן כשולם",
+    "markingPaid": "רושם…"
   },
   "notifications": {
     "title": "הגדרות התראות",
