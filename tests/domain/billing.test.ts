@@ -412,6 +412,8 @@ it('lists confirmed guest entries for a month with host name and payment state',
     { guestName: 'Unpaid', hostName: 'Host Nick', status: 'unpaid', paidAgorot: null, refundedAgorot: null },
   ])
   expect(rows.map(row => row.entryId)).toEqual([paid.id, refunded.id, unpaid.id])
+  expect(rows[0]).toMatchObject({ matchCostAgorot: march.costAgorot, matchStatus: 'scheduled' })
+  expect(rows).toHaveLength(3)
 })
 
 it('attributes payments to the match billing month regardless of paidAt', async () => {

@@ -254,6 +254,8 @@ export type MonthlyGuestEntry = {
   matchId: number
   matchDate: string
   kickoffAt: Date
+  matchCostAgorot: number
+  matchStatus: (typeof matches.$inferSelect)['status']
   status: 'paid' | 'refunded' | 'unpaid'
   paidAgorot: number | null
   refundedAgorot: number | null
@@ -270,6 +272,8 @@ export async function listMonthlyGuestEntries(
     matchId: entries.matchId,
     matchDate: matches.matchDate,
     kickoffAt: matches.kickoffAt,
+    matchCostAgorot: matches.costAgorot,
+    matchStatus: matches.status,
     hostName: hosts.name,
     hostNickname: hosts.nickname,
   }).from(entries)
@@ -310,6 +314,8 @@ export async function listMonthlyGuestEntries(
       matchId: row.matchId,
       matchDate: row.matchDate,
       kickoffAt: row.kickoffAt,
+      matchCostAgorot: row.matchCostAgorot,
+      matchStatus: row.matchStatus,
       status,
       paidAgorot: status === 'paid' ? active.reduce((total, payment) => total + payment.amountAgorot, 0) : null,
       refundedAgorot,
