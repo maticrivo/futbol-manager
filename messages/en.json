@@ -205,7 +205,8 @@
       "paybox": "PayBox",
       "cash": "Cash",
       "other": "Other"
-    }
+    },
+    "includingGuests": "Total including guests: <bidi>{amount}</bidi>"
   },
   "guests": {
     "title": "Guest payments",

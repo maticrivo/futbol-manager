@@ -205,7 +205,8 @@
       "paybox": "PayBox",
       "cash": "Efectivo",
       "other": "Otro"
-    }
+    },
+    "includingGuests": "Total con invitados: <bidi>{amount}</bidi>"
   },
   "guests": {
     "title": "Pagos de invitados",

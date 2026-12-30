@@ -32,6 +32,9 @@ export default async function BillPage() {
     id: payment.id, paidAt: payment.paidAt.toISOString(), method: payment.method, amountAgorot, note: payment.note,
   }))
   const bidi = (chunks: ReactNode) => <bdi>{chunks}</bdi>
+  const guestsDueAgorot = guests.reduce((total, guest) =>
+    guest.matchStatus !== 'cancelled' && guest.status !== 'paid' ? total + guest.matchCostAgorot : total, 0)
+  const totalIncludingGuestsAgorot = bill.dueAgorot + guestsDueAgorot
 
   return (
     <main className="mx-auto w-full max-w-3xl space-y-6 px-4 py-8 pb-28 md:pb-8 text-start">
@@ -59,6 +62,14 @@ export default async function BillPage() {
               : t.rich('balance', { amount: formatMoney(balance.balanceAgorot, member.locale), bidi })}
           </div>
         </div>
+        {guests.length > 0 && (
+          <p className="pt-2 border-t border-line text-sm text-muted">
+            {t.rich('includingGuests', {
+              amount: formatMoney(totalIncludingGuestsAgorot, member.locale),
+              bidi,
+            })}
+          </p>
+        )}
         {bill.dueAgorot > 0 && settings.payboxUrl !== '' && (
           <div className="pt-2">
             <Button asChild className="w-full sm:w-auto">
