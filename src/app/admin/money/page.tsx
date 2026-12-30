@@ -1,10 +1,11 @@
 import { getLocale, getTranslations } from 'next-intl/server'
 import { headers } from 'next/headers'
 import BalanceTable from '@/components/BalanceTable'
+import GuestPaymentsList from '@/components/GuestPaymentsList'
 import LocalizedCopyMessage from '@/components/LocalizedCopyMessage'
 import MoneySummary from '@/components/MoneySummary'
 import { getDb } from '@/db'
-import { memberBalance, monthSummary } from '@/domain/billing'
+import { listMonthlyGuestEntries, memberBalance, monthSummary } from '@/domain/billing'
 import { listMonthlyCharges, type MonthlyCharge } from '@/domain/charges'
 import { listMembers } from '@/domain/members'
 import { requireAdmin } from '@/lib/auth'
@@ -33,12 +34,13 @@ export default async function MoneyPage({
   const members = await listMembers(db)
   const active = members.filter(m => m.status === 'active')
 
-  const [summary, locale, t, balances, monthlyCharges] = await Promise.all([
+  const [summary, locale, t, balances, monthlyCharges, monthlyGuests] = await Promise.all([
     monthSummary(db, month),
     getLocale(),
     getTranslations('admin'),
     Promise.all(active.map(m => memberBalance(db, m.id))),
     listMonthlyCharges(db, month),
+    listMonthlyGuestEntries(db, month),
   ])
 
   const chargesByMember = new Map<string, MonthlyCharge[]>()
@@ -99,6 +101,13 @@ export default async function MoneyPage({
       />
 
       <BalanceTable rows={rows} />
+
+      <GuestPaymentsList
+        guests={monthlyGuests}
+        locale={locale}
+        mode="admin"
+        totalAgorot={summary.guestCollectedAgorot}
+      />
 
       <Card variant="default" padding="lg" className="space-y-4">
         <h2 className="text-xl font-semibold text-ink">{t('money.copy.title')}</h2>

@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { prerender } from 'react-dom/static'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { getLocale } from 'next-intl/server'
-import { charges } from '@/db/schema'
+import { charges, entries } from '@/db/schema'
 import { createMember } from '@/domain/members'
 import { createMatchForDate } from '@/domain/matches'
 import { requireAdmin } from '@/lib/auth'
@@ -33,6 +33,18 @@ vi.doMock('@/components/BalanceTable', () => ({
   },
 }))
 
+let guestListProps: {
+  guests: { guestName: string; hostName: string; status: string }[]
+  mode: string
+  totalAgorot?: number
+} | null = null
+vi.doMock('@/components/GuestPaymentsList', () => ({
+  default: (props: typeof guestListProps) => {
+    guestListProps = props
+    return null
+  },
+}))
+
 let copyProps: { variants: Record<string, string>; defaultLocale: string }[] = []
 vi.doMock('@/components/LocalizedCopyMessage', () => ({
   default: (props: { variants: Record<string, string>; defaultLocale: string }) => {
@@ -51,6 +63,7 @@ beforeEach(async () => {
   vi.clearAllMocks()
   copyProps = []
   balanceRows = []
+  guestListProps = null
 })
 
 it('passes the bill copy in all three languages with the user locale as default', async () => {
@@ -122,5 +135,26 @@ it('passes each member’s monthly charges to the balance table', async () => {
     amountLabel: formatMoney(3500, 'en'),
     matchLabel: formatMatchDate(match.kickoffAt, 'en'),
     status: 'charged',
+  })
+})
+
+it('passes the month’s guests with their host to the guest list', async () => {
+  const admin = (await createMember(testDb, { name: 'Boss', role: 'admin' })).member
+  const { member: host } = await createMember(testDb, { name: 'Ana', nickname: 'Ani' })
+  const match = await createMatchForDate(testDb, '2027-03-16')
+  const [guest] = await testDb.insert(entries).values({
+    matchId: match.id, kind: 'guest', guestName: 'Dani', hostMemberId: host.id, status: 'confirmed',
+  }).returning()
+  const { recordGuestPayment } = await import('@/domain/billing')
+  await recordGuestPayment(testDb, { actorId: admin.id, entryId: guest.id, amountAgorot: 3500, paidAt: new Date('2027-03-16T20:00:00Z') })
+  vi.mocked(requireAdmin).mockResolvedValue(admin)
+
+  const { default: MoneyPage } = await import('@/app/admin/money/page')
+  await renderHtml(await MoneyPage({ searchParams: Promise.resolve({ month: '2027-03' }) }))
+
+  expect(guestListProps).toMatchObject({
+    mode: 'admin',
+    totalAgorot: 3500,
+    guests: [{ guestName: 'Dani', hostName: 'Ani', status: 'paid' }],
   })
 })
