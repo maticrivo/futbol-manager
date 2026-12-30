@@ -19,7 +19,13 @@ Admins want to record a guest payment directly from the admin Money tab instead 
 - Render it from `GuestPaymentsList` in admin mode; update action revalidation paths.
 - Tests cover query fields, button visibility/states and revalidation.
 
+## Additional tweaks
+
+- The member **Mark paid** button records its payment with method **PayBox** instead of cash.
+- The member bill shows a display-only **total including guests**: the member's own due for the current month plus the match cost of confirmed guests they invited this month whose guest payment is not active (unpaid/refunded), excluding cancelled matches. Paid guests do not add to the estimate. Member balances, dues and admin money totals stay unchanged.
+
 ## Non-goals
 
 - Inline editable amount/note fields on the Money tab.
 - Recording/refunding from the member bill.
+- Making hosts financially responsible for guests.

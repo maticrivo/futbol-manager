@@ -189,3 +189,116 @@ Run: `npx tsc --noEmit && npm run lint && npm test`
 git add src/app/actions/admin.ts tests/domain/adminMatchActions.test.ts
 git commit -m "Revalidate money and bill after guest payment changes"
 ```
+
+---
+
+### Task 4: Member Mark paid uses PayBox
+
+**Files:**
+- Modify: `src/components/BalanceTable.tsx`
+- Test: `tests/unit/balanceTable.test.tsx`
+
+- [ ] **Step 1: Write the failing test**
+
+In `tests/unit/balanceTable.test.tsx`, add:
+
+```tsx
+it('records the Mark paid button as a paybox payment', () => {
+  const html = renderToStaticMarkup(<BalanceTable rows={[row([])]} />)
+  expect(html).toContain('name="method" value="paybox"')
+  expect(html).not.toContain('name="method" value="cash"')
+})
+```
+
+- [ ] **Step 2: Run test to verify it fails**
+
+Run: `npx vitest run tests/unit/balanceTable.test.tsx -t "paybox payment"`
+Expected: FAIL because the hidden method value is `cash`.
+
+- [ ] **Step 3: Implement the method change**
+
+In `BalanceTable`'s Mark paid form, change the hidden `method` input value from `cash` to `paybox`.
+
+- [ ] **Step 4: Run test to verify it passes**
+
+Run: `npx vitest run tests/unit/balanceTable.test.tsx`
+Expected: PASS.
+
+- [ ] **Step 5: Commit**
+
+```bash
+git add src/components/BalanceTable.tsx tests/unit/balanceTable.test.tsx
+git commit -m "Default member mark paid to PayBox"
+```
+
+---
+
+### Task 5: Member bill total including invited guests
+
+**Files:**
+- Modify: `src/app/bill/page.tsx`, `messages/he.json`, `messages/en.json`, `messages/es.json`
+- Test: `tests/domain/billPage.test.ts`
+
+**Interfaces:**
+- Consumes `guests: MonthlyGuestEntry[]` already fetched in `BillPage`.
+- Computes `guestsDueAgorot` as the sum of `matchCostAgorot` for guests where `matchStatus !== 'cancelled' && status !== 'paid'`, and `totalIncludingGuestsAgorot = bill.dueAgorot + guestsDueAgorot`.
+- Shows a line on the bill summary card with label `bill.includingGuests` and `formatMoney(totalIncludingGuestsAgorot, member.locale)` when `guests.length > 0`.
+
+- [ ] **Step 1: Add copy in all locales**
+
+Add under `bill`:
+- en: `"includingGuests": "Total including guests: <bidi>{amount}</bidi>"`
+- he: `"includingGuests": "סה״כ כולל אורחים: <bidi>{amount}</bidi>"`
+- es: `"includingGuests": "Total con invitados: <bidi>{amount}</bidi>"`
+
+- [ ] **Step 2: Write the failing test**
+
+In `tests/domain/billPage.test.ts`, add:
+
+```ts
+it('shows the total including unpaid invited guests on the bill', async () => {
+  const member = await signInMember(3500)
+  const other = (await createMember(testDb, { name: 'Other', email: 'other@example.com' })).member
+  const match = await createMatchForDate(testDb, `${billingMonthOf(new Date())}-16`)
+  await testDb.insert(entries).values([
+    { matchId: match.id, kind: 'guest', guestName: 'Unpaid Guest', hostMemberId: member.id, status: 'confirmed' },
+    { matchId: match.id, kind: 'guest', guestName: 'Other Guest', hostMemberId: other.id, status: 'confirmed' },
+  ])
+
+  const html = renderToStaticMarkup(await BillPage())
+
+  expect(html).toContain('includingGuests')
+  expect(html).toContain(formatMoney(3500 + match.costAgorot, 'en'))
+})
+```
+
+Import `formatMoney` from `@/lib/time` in that test. Also add an assertion in `shows only the signed-in member’s invited guests` (or a new test) that a paid guest does not add to the including-guests total, and a cancelled-match guest does not.
+
+- [ ] **Step 3: Run tests to verify they fail**
+
+Run: `npx vitest run tests/domain/billPage.test.ts -t "including unpaid invited guests"`
+Expected: FAIL because the line is missing.
+
+- [ ] **Step 4: Implement the display**
+
+In `src/app/bill/page.tsx`, compute `guestsDueAgorot` and `totalIncludingGuestsAgorot` from `guests` and `bill.dueAgorot`. Render a `Text`-equivalent `<p>` line in the summary card when `guests.length > 0`:
+
+```tsx
+{t.rich('includingGuests', { amount: formatMoney(totalIncludingGuestsAgorot, member.locale), bidi })}
+```
+
+Do not change `memberBill`, allocations, balance or due calculations.
+
+- [ ] **Step 5: Run tests to verify they pass**
+
+Run: `npx vitest run tests/domain/billPage.test.ts`
+Expected: PASS.
+
+- [ ] **Step 6: Run full verification and commit**
+
+Run: `npx tsc --noEmit && npm run lint && npm test`
+
+```bash
+git add src/app/bill/page.tsx messages/he.json messages/en.json messages/es.json tests/domain/billPage.test.ts
+git commit -m "Show member bill total including invited guests"
+```
