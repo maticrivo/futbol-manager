@@ -5,6 +5,7 @@ import { getLocale } from 'next-intl/server'
 import { charges, entries } from '@/db/schema'
 import { createMember } from '@/domain/members'
 import { createMatchForDate } from '@/domain/matches'
+import { recordPayment } from '@/domain/billing'
 import { requireAdmin } from '@/lib/auth'
 import { formatMatchDate, formatMoney } from '@/lib/time'
 import { resetDb, testDb } from '../db'
@@ -157,4 +158,26 @@ it('passes the month’s guests with their host to the guest list', async () => 
     totalAgorot: 3500,
     guests: [{ guestName: 'Dani', hostName: 'Ani', status: 'paid' }],
   })
+})
+
+it('sorts members with outstanding balances first', async () => {
+  const admin = (await createMember(testDb, { name: 'Zed', role: 'admin' })).member
+  const owes = (await createMember(testDb, { name: 'Yasmin' })).member
+  await createMember(testDb, { name: 'Amy' })
+  const credit = (await createMember(testDb, { name: 'Carl' })).member
+  const match = await createMatchForDate(testDb, '2027-03-16')
+  await testDb.insert(charges).values([
+    { matchId: match.id, memberId: owes.id, billingMonth: '2027-03', amountAgorot: 3500 },
+    { matchId: match.id, memberId: credit.id, billingMonth: '2027-03', amountAgorot: 1000 },
+  ])
+  await recordPayment(testDb, {
+    actorId: admin.id, memberId: credit.id, amountAgorot: 2500,
+    paidAt: new Date('2027-03-16T20:00:00Z'), method: 'cash',
+  })
+  vi.mocked(requireAdmin).mockResolvedValue(admin)
+
+  const { default: MoneyPage } = await import('@/app/admin/money/page')
+  await renderHtml(await MoneyPage({ searchParams: Promise.resolve({ month: '2027-03' }) }))
+
+  expect(balanceRows.map(row => row.name)).toEqual(['Yasmin', 'Amy', 'Zed', 'Carl'])
 })

@@ -66,7 +66,7 @@ export default async function MoneyPage({
         status: charge.status,
       })),
     }
-  })
+  }).sort((a, b) => b.balanceAgorot - a.balanceAgorot || a.name.localeCompare(b.name))
 
   const origin = requestOrigin(await headers(), process.env.APP_URL ?? 'http://localhost:3000')
   const billCopies = copyVariants(copyLocale => buildGroupMessage('bill_ready', copyLocale, {
